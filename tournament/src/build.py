@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.34"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.35"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -702,6 +702,9 @@ sub("onSettle: function (vals) { impact(DZ.GRID - vals[0], vals[1] - 1); }",
     "onSettle: function (vals) { impact(vals[0] - 1, vals[1] - 1); }")
 sub("? String.fromCharCode(65 + (DZ.GRID - 1 - lastRoll[0])) + (lastRoll[1] + 1) : \"——\";",
     "? String.fromCharCode(65 + lastRoll[0]) + (lastRoll[1] + 1) : \"——\";")
+
+# ---- Kirby: the other seats' cards are dealt and turned without a sound; only yours and the Kirby make one ----
+sub('<div class="kb-seats" id="kb-seats"></div>', '<div class="kb-seats" id="kb-seats" data-cardsnd="off"></div>')
 
 # ---- Super Buster: when the side bet wins, the main hand pushes instead of busting ----
 sub("""        else if (dealerBj) { returned = 0; lost = true; }
