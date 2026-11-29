@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.35"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.36"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -705,6 +705,20 @@ sub("? String.fromCharCode(65 + (DZ.GRID - 1 - lastRoll[0])) + (lastRoll[1] + 1)
 
 # ---- Kirby: the other seats' cards are dealt and turned without a sound; only yours and the Kirby make one ----
 sub('<div class="kb-seats" id="kb-seats"></div>', '<div class="kb-seats" id="kb-seats" data-cardsnd="off"></div>')
+
+# ---- blackjack: a side bet from the other table never follows you over (Push 22 was riding, unseen, on Blazing 7s) ----
+sub("""      variant = v === "blazing" ? "blazing" : "freebet";
+      bankroll = Shell.mode === "campaign" ? Shell.getBankroll() : FREEPLAY.buyIn;
+      bet = 0; potBet = 0; potStake = 0; freeCoins = 0; chipHist = [];""", """      variant = v === "blazing" ? "blazing" : "freebet";
+      bankroll = Shell.mode === "campaign" ? Shell.getBankroll() : FREEPLAY.buyIn;
+      bet = 0; potBet = 0; potStake = 0; freeCoins = 0; chipHist = [];
+      push22SideBet = 0; push22SideStake = 0; push22SideWin = null;
+      lastBet = 0; lastPotBet = 0; lastTrilux = 0; lastPush22Side = 0; lastSuperBuster = 0;""")
+sub("""      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);
+      bankroll -= bet + potBet + triluxBet + push22SideBet + superBusterBet;""", """      // only the side bets this table has a circle for can ride
+      if (variant === "blazing") push22SideBet = 0; else { triluxBet = 0; superBusterBet = 0; }
+      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);
+      bankroll -= bet + potBet + triluxBet + push22SideBet + superBusterBet;""")
 
 # ---- Super Buster: when the side bet wins, the main hand pushes instead of busting ----
 sub("""        else if (dealerBj) { returned = 0; lost = true; }

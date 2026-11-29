@@ -5108,7 +5108,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.35</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.36</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -18894,6 +18894,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
           ? "Side bets ride with a main bet" : "Place a bet first");
         return;
       }
+      // only the side bets this table has a circle for can ride
+      if (variant === "blazing") push22SideBet = 0; else { triluxBet = 0; superBusterBet = 0; }
       if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);
       bankroll -= bet + potBet + triluxBet + push22SideBet + superBusterBet;
       syncWallet();
@@ -19209,6 +19211,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       variant = v === "blazing" ? "blazing" : "freebet";
       bankroll = Shell.mode === "campaign" ? Shell.getBankroll() : FREEPLAY.buyIn;
       bet = 0; potBet = 0; potStake = 0; freeCoins = 0; chipHist = [];
+      push22SideBet = 0; push22SideStake = 0; push22SideWin = null;
+      lastBet = 0; lastPotBet = 0; lastTrilux = 0; lastPush22Side = 0; lastSuperBuster = 0;
       triluxBet = 0; triluxStake = 0;
       blazingWin = null; triluxWin = null;
       superBusterBet = 0; superBusterStake = 0; superBusterWin = null;
