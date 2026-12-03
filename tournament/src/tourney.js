@@ -74,7 +74,13 @@
        game has its own $10,000 wallet per player, fresh every day, with free
        rebuys, and whoever is on top of a game at midnight takes its 1-3 points. */
     var POINTS_FROM = "2026-11-22", POINTS_CASH = 10000;
-    function isPoints(week) { return !!week && String(week) >= POINTS_FROM; }
+    /* Small Stack weeks: one wallet for every game, $1,000 for the whole week, one $500 marker,
+       $5 chips and a $250 max under $5,000. No points, no per-game wallets, no hot games. */
+    var SMALL_WEEKS = { "2026-12-06": 1 };
+    function isSmall(week) { return !!SMALL_WEEKS[String(week || "")]; }
+    function sundayOf(day) { var t = Date.parse(day + "T12:00:00Z"); return new Date(t - new Date(t).getUTCDay() * 86400000).toISOString().slice(0, 10); }
+    function isPoints(week) { return !!week && String(week) >= POINTS_FROM && !isSmall(week); }
+    TT.small = false; TT.fun = false;
     TT.points = false;
     function gslug(g) { return String(g || "lobby").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
     /** A game's points for a day, 1-3: the same sum the server does. */
@@ -144,10 +150,21 @@
       store.setStr(k("dirty"), "");
     }
 
-    TT.key = k;
+    /* Knocked out of a Small Stack week: play on for fun on a wallet of its own. The real one
+       (what the board scores) stays as it was, and is what still gets sent up. */
+    TT.key = function (name) {
+      if (TT.fun && (name === "bankroll" || name === "debt" || name === "room")) return k("fun." + name);
+      return k(name);
+    };
+    TT.funRebuy = function () {
+      TT.fun = true;
+      store.set(k("fun.bankroll"), (frame && frame.start_cash) || 1000);
+      store.set(k("fun.debt"), 0);
+      store.setStr(k("fun.room"), "BASEMENT");
+    };
     TT.markers = function () { return Math.round(store.get(k("markers"), 0)); };
     /** Markers still owed on: the campaign's rule, 3 at a time, paid back frees one. */
-    TT.unpaid = function () { return Math.ceil(Math.max(0, store.get(k("debt"), 0)) / 7500); };
+    TT.unpaid = function () { return Math.ceil(Math.max(0, store.get(k("debt"), 0)) / ((frame && frame.marker_owed) || 7500)); };
     TT.isOut = function () { return store.getStr(k("out"), "") === "1"; };
     TT.max = function () { return frame ? frame.max_markers : 3; };
     TT.signMarker = function () { store.set(k("markers"), TT.markers() + 1); TT.changed(true); };
@@ -237,7 +254,9 @@
       var nextWk = "";
       try { var nd = new Date((frame && frame.week) + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nextWk = nd.toISOString().slice(0, 10); } catch (e) {}
       $("tt-over-big").textContent = "THE WEEK IS OVER";
-      $("tt-over-sub").textContent = isPoints(nextWk)
+      $("tt-over-sub").textContent = isSmall(nextWk)
+        ? "Midnight Saturday. The board is final. Next up is Small Stack Week: $1,000 for every game, and it has to last all week."
+        : isPoints(nextWk)
         ? "Midnight Saturday. The board is final. Next up is a points week: every game starts at $10,000."
         : "Midnight Saturday. The board is final and a new week starts at $5,000.";
       $("tt-over-go").textContent = "SEE WHO WON";
@@ -311,6 +330,7 @@
       function list(day) {
         day = day || TT.day || (frame && frame.day);
         if (!day) return [];
+        if (isSmall(sundayOf(day))) return [];     // Small Stack: no hot games
         var n = Math.round((Date.parse(day + "T12:00:00Z") - Date.parse("2026-01-01T12:00:00Z")) / 86400000);
         if (PICKED[day]) return PICKED[day].slice();
         // from the points week on: each week the games are shuffled once and dealt out two a day,
@@ -629,6 +649,7 @@
       var you = b.me, rank = 0;
       if (!b.final) b.rows.forEach(function (r, i) { if (me && r.name.toLowerCase() === me.toLowerCase()) rank = i + 1; });
       if (!me) return laneSay("ENDS IN " + left(b.ends_at), "JOIN", true);
+      if (you && you.out && !b.daily && isSmall(b.week)) return laneSay("OUT · FINAL " + money(you.net) + " · PLAY ON FOR FUN", "PLAY", true);
       if (you && you.out && !b.daily) return laneSay("OUT FOR THE WEEK", "OUT", false);
       if ((!you || you.fresh) && !isPoints(b.week)) return laneSay("FRESH $" + fmt(b.start_cash) + " WAITING · ENDS IN " + left(b.ends_at), "PLAY", true);
       if (isPoints(b.week)) {
@@ -687,7 +708,7 @@
     }
     /** The purse moved by [delta] at the table you are at. Markers do not count. */
     TT.track = function (delta) {
-      if (!TT.on || TT.quiet || !TT.game || !delta || !TT.week) return;
+      if (!TT.on || TT.quiet || TT.fun || !TT.game || !delta || !TT.week) return;
       var s = readStats(), g = s[TT.game] || (s[TT.game] = { net: 0, best: 0 });
       g.net += delta;
       if (delta > g.best) g.best = delta;
@@ -1061,7 +1082,7 @@
         document.body.appendChild(ov);
         var sel = ov.querySelector("#tt-duelgame");
         DUEL_GAMES.forEach(function (g) { var o = document.createElement("option"); o.value = g; o.textContent = g; sel.appendChild(o); });
-        [500, 1000, 2500, 5000, 10000].forEach(function (v) {
+        (TT.small ? [25, 50, 100, 250, 500] : [500, 1000, 2500, 5000, 10000]).forEach(function (v) {
           var b = document.createElement("button"); b.type = "button"; b.textContent = "$" + fmt(v);
           b.onclick = function () { ov.querySelector("#tt-duelpot").value = v; };
           ov.querySelector(".tt-duelpots").appendChild(b);
@@ -1162,7 +1183,17 @@
       b = b || board;
       var ol = document.querySelector("#tt-rules .tt-rlist");
       if (ol && RULES_DAILY === null) RULES_DAILY = { list: ol.innerHTML, sub: $("tt-rules-sub").textContent };
-      if (ol && b && isPoints(b.week)) {
+      if (ol && b && isSmall(b.week)) {
+        $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · SMALL STACK WEEK";
+        ol.innerHTML =
+          "<li><b>$1,000, and it has to last all week.</b> One wallet for every game. It does NOT reset at midnight.</li>" +
+          "<li><b>Play any game you want,</b> and make your money however you like.</li>" +
+          "<li><b>Under $5,000: bets are $5 to $250,</b> and side bets up to $25. $5 chips are on the rack.</li>" +
+          "<li><b>$5,000 and up: you're on the Basement floor,</b> $25 to $500. Drop back under $5,000 and you're back to the $250 cap.</li>" +
+          "<li><b>One marker for the week: $500,</b> paid back at $550. Whatever's still owed at the end comes off your score.</li>" +
+          "<li><b>Go broke after your marker and you're out.</b> You can rebuy $1,000 and keep playing for fun, but you can't win.</li>" +
+          "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
+      } else if (ol && b && isPoints(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · PLAYED FOR POINTS";
         ol.innerHTML =
           "<li><b>Every game has its own $10,000.</b> Each table has a separate wallet, and every one of them resets to $10,000 at midnight.</li>" +
@@ -1298,7 +1329,7 @@
           if (faces && !typing) { try { store.setStr("c4tb.walkme", n); } catch (e) {} }
           $("tt-join").classList.remove("on");
           // you're in: the piece goes up on the wall while the tournament loads behind it
-          if (faces && typeof Intro !== "undefined") {
+          if (faces && typeof Intro !== "undefined" && !isSmall(board && board.week)) {   // no graffiti piece in a Small Stack week
             try { if (board && board.week) store.setStr("ftt.weekintro", board.week); } catch (e) {}
             try { Intro.play(function () { try { Intro.demo(); } catch (e) {} }); } catch (e) {}
           }
@@ -1357,6 +1388,7 @@
         TT.week = s.week;
         TT.day = s.daily ? s.day : "";
         TT.points = isPoints(s.week);
+        TT.small = s.mode === "small" || isSmall(s.week); TT.fun = false;
         var local = store.getStr(k("dirty"), "");
         if (TT.points) {
           rpc("c4tb_game_mine", { p_name: myName(), p_token: token() }).then(function (rows) {
@@ -1386,7 +1418,12 @@
             store.setStr(kw("stats"), JSON.stringify(m));
           }, function () {});
         }
-        if (s.out && !TT.points) { store.setStr(k("out"), "1"); refreshLane(); return showBoard(); }
+        if (s.out && TT.small) {
+          // out of Small Stack Week: the score is locked, and the tables are there to play for fun
+          store.setStr(k("out"), "1");
+          TT.fun = true;
+          if (store.getStr(k("fun.bankroll"), "") === "") TT.funRebuy();
+        } else if (s.out && !TT.points) { store.setStr(k("out"), "1"); refreshLane(); return showBoard(); }
         TT.on = true; TT.closed = false;
         Shell.mode = "campaign";
         Shell.showLobby();
@@ -1488,7 +1525,7 @@
         $("tt-you-today").textContent = signedS(y.today);
         $("tt-you-today").className = y.today > 0 ? "up" : y.today < 0 ? "down" : "";
         // only what you'd want to know: what you owe, and if you're out
-        $("tt-you-tags").textContent = [y.owed ? "OWES " + amt(y.owed) + " · " + Math.ceil(y.owed / 7500) + "/" + b.max_markers + " MARKERS" : "",
+        $("tt-you-tags").textContent = [y.owed ? "OWES " + amt(y.owed) + " · " + Math.ceil(y.owed / (b.marker_owed || 7500)) + "/" + b.max_markers + (b.max_markers === 1 ? " MARKER" : " MARKERS") : "",
           y.out ? (b.daily ? "OUT FOR TODAY" : "OUT FOR THE WEEK") : ""].filter(Boolean).join(" · ");
       }
 

@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.36"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.37"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -144,7 +144,18 @@ sub('<!-- ================= OVERLAYS ================= -->\n',
 sub("  var Shell = {\n",
     "  /* Where the tournament keeps score. The anon key is meant to be public. */\n"
     f"  var TT_CONFIG = {{ url: {json.dumps(url)}, key: {json.dumps(key)} }};\n"
-    "  var TT = { on: false, closed: false, week: \"\" };\n"
+    "  var TT = { closed: false, week: \"\", small: false, fun: false };\n"
+    "  (function () {\n"
+    "    var on = false;\n"
+    "    Object.defineProperty(TT, \"on\", { enumerable: true, get: function () { return on; }, set: function (v) { on = !!v; ttRules(); } });\n"
+    "  })();\n"
+    "  /** The marker for the week being played: a Small Stack week lends $500 and wants $550 back. */\n"
+    "  function ttRules() {\n"
+    "    var sm = TT.on && TT.small, f = sm && TT.frame ? TT.frame() : null;\n"
+    "    MARKER_AMOUNT = sm ? ((f && f.marker_cash) || 500) : 5000;\n"
+    "    MARKER_INTEREST = sm ? (((f && f.marker_owed) || 550) - MARKER_AMOUNT) / MARKER_AMOUNT : 0.5;\n"
+    "    TT_MARKER_AT = sm ? 250 : 1000;\n"
+    "  }\n"
     "  function wkey(name) { return TT.on ? TT.key(name) : \"ftb.\" + name; }\n"
     "  var Shell = {\n")
 sub('getBankroll: function () { return wholeDollars(store.get("ftb.bankroll", CAMPAIGN_START)); },',
@@ -719,6 +730,90 @@ sub("""      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);
       if (variant === "blazing") push22SideBet = 0; else { triluxBet = 0; superBusterBet = 0; }
       if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);
       bankroll -= bet + potBet + triluxBet + push22SideBet + superBusterBet;""")
+
+# ---- SMALL STACK WEEK: $1,000 all week, $5 chips, $5-$250 (side $25) under $5,000, one $500 marker ----
+sub("      this.setDebt(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST));\n      if (TT.on) TT.signMarker();",
+    "      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));\n      if (TT.on) TT.signMarker();")
+sub("      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n",
+    "      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n"
+    "      if (TT.on && TT.small && TT.markers() >= TT.max()) return false;      // Small Stack: one marker a week, paid back or not\n")
+sub("  var FREE_LIMITS = {", "  var SMALL_LIMITS = { min: 5, max: 250, sideMax: 25, badBeatMax: 5, enforced: true };\n  var FREE_LIMITS = {")
+sub("""    limits: function () {
+      if (this.mode !== "campaign") return FREE_LIMITS;""", """    limits: function () {
+      if (this.mode !== "campaign") return FREE_LIMITS;
+      if (TT.on && TT.small && this.getBankroll() < 5000) return SMALL_LIMITS;   // Small Stack: the Basement opens at $5,000""")
+sub("""      $("lb-roomname").textContent = r.name.toUpperCase();
+      $("lb-roomlimits").textContent = roomSign(r) + " · " + roomSideSign(r);""", """      $("lb-roomname").textContent = r.name.toUpperCase();
+      $("lb-roomlimits").textContent = roomSign(r) + " · " + roomSideSign(r);
+      $("lb-takemarker").textContent = "+" + fmt(MARKER_AMOUNT);
+      if (TT.on && TT.small && this.getBankroll() < 5000) {
+        $("lb-roomname").textContent = "SMALL STACK";
+        $("lb-roomlimits").textContent = "$5 – $250 · SIDE $25";
+      }""")
+# the $5 chip: red and white
+sub("""    "chips": [
+      {
+        "v": 25,""", """    "chips": [
+      {
+        "v": 5,
+        "label": "5",
+        "body": "#c4161c",
+        "a": "#ffffff",
+        "b": "#5c0a0d",
+        "face": "#4a0d10",
+        "ink": "#f5f1e8",
+        "spotLight": 0.3
+      },
+      {
+        "v": 25,""")
+# roulette's painted rack: the $5 takes the first place
+# broke: under $5 in a Small Stack week; after the marker, out, and a $1,000 rebuy just for fun
+sub("""      var b = this.getBankroll(), g = this.getGoal();
+      if (b < 25) {""", """      var b = this.getBankroll(), g = this.getGoal();
+      if (b < (TT.on && TT.small ? 5 : 25)) {""")
+sub("""        if (TT.on && TT.points) {
+          // points week: a busted game is a free rebuy, back to a fresh $10,000""", """        if (TT.on && TT.small && (TT.fun || !credit)) {
+          var first = !TT.fun;
+          if (first) TT.knockOut();
+          $("ov-gameover-sub").textContent = first
+            ? "Broke, and your marker's used. Your week is over: final score " + TT.money(b - owed) + "."
+            : "Broke again. This is just for fun, so here's another $1,000.";
+          $("ov-loan").textContent = "REBUY $1,000 · JUST FOR FUN";
+          $("ov-loan-terms").textContent = "keep playing any game · it won't count and you can't win";
+          $("ov-gameover").classList.add("on");
+          $("ov-loan").onclick = function () {
+            $("ov-gameover").classList.remove("on");
+            TT.funRebuy();
+            if (onDone) onDone();
+          };
+          return true;
+        }
+        if (TT.on && TT.points) {
+          // points week: a busted game is a free rebuy, back to a fresh $10,000""")
+sub("""          $("ov-loan").onclick = function () {
+            if (credit) self.takeMarker();
+            $("ov-gameover").classList.remove("on");
+            self.showMenu();""", """          $("ov-loan").onclick = function () {
+            if (credit) self.takeMarker();
+            $("ov-gameover").classList.remove("on");
+            if (credit && TT.small) { if (onDone) onDone(); return; }   // Small Stack: the marker's in, keep playing right here
+            self.showMenu();""")
+sub("""          $("ov-loan").textContent = credit
+            ? "SIGN MARKER · " + (unpaid + 1) + " OF " + max + " UNPAID"
+            : "SEE THE BOARD";""", """          $("ov-loan").textContent = credit
+            ? (TT.small ? "SIGN YOUR $" + fmt(MARKER_AMOUNT) + " MARKER" : "SIGN MARKER · " + (unpaid + 1) + " OF " + max + " UNPAID")
+            : "SEE THE BOARD";""")
+sub("""            ? "$" + fmt(MARKER_AMOUNT * (1 + MARKER_INTEREST)) + " to clear · go broke holding " + max + " unpaid and you're out"
+            : "final score " + TT.money(b - owed);""", """            ? (TT.small ? "$" + fmt(Math.round(MARKER_AMOUNT * (1 + MARKER_INTEREST))) + " to pay back · your only one this week"
+                        : "$" + fmt(MARKER_AMOUNT * (1 + MARKER_INTEREST)) + " to clear · go broke holding " + max + " unpaid and you're out")
+            : "final score " + TT.money(b - owed);""")
+# the felt's marker buttons say what this week's marker lends
+h = h.replace('"MARKER +5,000"', '"MARKER +" + fmt(MARKER_AMOUNT)')
+# the lobby's money line: playing for fun says so
+sub("""      host.querySelector(".g").textContent = (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") +
+        "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""", """      host.querySelector(".g").textContent = TT.fun ? "OUT · JUST FOR FUN" : TT.small
+        ? (owed > 0 ? "OWES $" + fmt(owed) : TT.markers() ? "MARKER PAID" : "ONE $500 MARKER") + " · SMALL STACK"
+        : (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") + "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""")
 
 # ---- Super Buster: when the side bet wins, the main hand pushes instead of busting ----
 sub("""        else if (dealerBj) { returned = 0; lost = true; }
@@ -1971,6 +2066,18 @@ h = h.replace('"+" + fmt(', '"+" + pillAmt(').replace('"−" + fmt(', '"−" + p
 h = h.replace('" — +" + fmt(net)', '" — +" + pillAmt(net)').replace('" — −" + fmt(-net)', '" — −" + pillAmt(-net)')
 h = h.replace("  function shortAmt(v) {", "  function pillAmt(v) { return v >= 1e6 ? shortAmt(v) : fmt(v); }\n  function shortAmt(v) {", 1)
 print("pills shortened:", _n)
+# Small Stack: the rack gets the $5 chip when the table goes down to $5
+assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
+h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
+              "    var all = limits && limits.enforced && limits.min < 25 ? [5, 25, 100, 500, 1000, 5000, 25000] : [25, 100, 500, 1000, 5000, 25000];\n    var ceiling")
+# Small Stack: roulette's painted rack puts the $5 in its first place
+assert h.count("        var show = rackv.length >= 5 ? rackv.slice(-5) : vals;") == 1
+h = h.replace("        var show = rackv.length >= 5 ? rackv.slice(-5) : vals;",
+              "        var show = rackv.length >= 5 ? rackv.slice(-5) : rackv[0] < 25 ? rackv.concat(vals.filter(function (v) { return rackv.indexOf(v) < 0; })).slice(0, 5) : vals;")
+# Small Stack's $5 chip draws as itself on the felt
+assert h.count("    var values = [25, 100, 500, 1000, 5000, 25000, 100000, 1000000, 100000000, 1000000000];") == 1
+h = h.replace("    var values = [25, 100, 500, 1000, 5000, 25000, 100000, 1000000, 100000000, 1000000000];",
+              "    var values = [5, 25, 100, 500, 1000, 5000, 25000, 100000, 1000000, 100000000, 1000000000];")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)

@@ -5108,7 +5108,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.36</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.37</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -8153,6 +8153,16 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     },
     "chips": [
       {
+        "v": 5,
+        "label": "5",
+        "body": "#c4161c",
+        "a": "#ffffff",
+        "b": "#5c0a0d",
+        "face": "#4a0d10",
+        "ink": "#f5f1e8",
+        "spotLight": 0.3
+      },
+      {
         "v": 25,
         "label": "25",
         "body": "#149c02",
@@ -8610,7 +8620,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       // ten billion and up: just the big three
       return bankroll >= 10000000000 ? [1000000, 100000000, 1000000000]
         : bankroll >= 1000000000 ? [5000, 25000, 100000, 1000000, 100000000] : [1000, 5000, 25000, 100000, 1000000];
-    var all = [25, 100, 500, 1000, 5000, 25000];
+    var all = limits && limits.enforced && limits.min < 25 ? [5, 25, 100, 500, 1000, 5000, 25000] : [25, 100, 500, 1000, 5000, 25000];
     var ceiling = limits && limits.enforced ? limits.max : (bankroll >= 100000 ? 25000 : 5000);
     var out = all.filter(function (v) { return v <= ceiling; });
     return out.length ? out : [all[0]];
@@ -8717,7 +8727,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     });
   }
   function chipHtml(amount, size) {
-    var values = [25, 100, 500, 1000, 5000, 25000, 100000, 1000000, 100000000, 1000000000];
+    var values = [5, 25, 100, 500, 1000, 5000, 25000, 100000, 1000000, 100000000, 1000000000];
     var chip = null;
     for (var i = values.length - 1; i >= 0; i--) if (values[i] <= amount) { chip = values[i]; break; }
     var html = chip ? chipFace(chip) : "";
@@ -8756,6 +8766,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   var DEBT_CEILING = 25000;
 
   /** No house, no limits — play testing is uncapped. */
+  var SMALL_LIMITS = { min: 5, max: 250, sideMax: 25, badBeatMax: 5, enforced: true };
   var FREE_LIMITS = {
     min: 0, max: Infinity, sideMax: Infinity, badBeatMax: Infinity, enforced: false
   };
@@ -8908,7 +8919,18 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   }
   /* Where the tournament keeps score. The anon key is meant to be public. */
   var TT_CONFIG = { url: "https://ljrnzpqepssnkidlcgha.supabase.co", key: "sb_publishable_DWik0p9owlUHmoh2v1U9lA_pDlntvoc" };
-  var TT = { on: false, closed: false, week: "" };
+  var TT = { closed: false, week: "", small: false, fun: false };
+  (function () {
+    var on = false;
+    Object.defineProperty(TT, "on", { enumerable: true, get: function () { return on; }, set: function (v) { on = !!v; ttRules(); } });
+  })();
+  /** The marker for the week being played: a Small Stack week lends $500 and wants $550 back. */
+  function ttRules() {
+    var sm = TT.on && TT.small, f = sm && TT.frame ? TT.frame() : null;
+    MARKER_AMOUNT = sm ? ((f && f.marker_cash) || 500) : 5000;
+    MARKER_INTEREST = sm ? (((f && f.marker_owed) || 550) - MARKER_AMOUNT) / MARKER_AMOUNT : 0.5;
+    TT_MARKER_AT = sm ? 250 : 1000;
+  }
   function wkey(name) { return TT.on ? TT.key(name) : "ftb." + name; }
   var Shell = {
     mode: "testing", // "campaign" | "testing"
@@ -8942,6 +8964,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     /** What the table will take this hand. Play testing has no house. */
     limits: function () {
       if (this.mode !== "campaign") return FREE_LIMITS;
+      if (TT.on && TT.small && this.getBankroll() < 5000) return SMALL_LIMITS;   // Small Stack: the Basement opens at $5,000
       var r = this.getRoom();
       return {
         min: r.min, max: r.max, sideMax: r.sideMax,
@@ -8985,6 +9008,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     /** Whether the house will still sign one — the ceiling is on what is owed. */
     canTakeMarker: function () {
       if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;
+      if (TT.on && TT.small && TT.markers() >= TT.max()) return false;      // Small Stack: one marker a week, paid back or not
       return this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST) <= DEBT_CEILING;
     },
     /** The pit offers one unasked once the purse is under the offer line. */
@@ -8997,7 +9021,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       TT.quiet = true;
       this.setBankroll(this.getBankroll() + MARKER_AMOUNT);
       TT.quiet = false;
-      this.setDebt(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST));
+      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));
       if (TT.on) TT.signMarker();
     },
     /** The whole campaign back to its first hand — the debt dies with the run. */
@@ -9068,6 +9092,11 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       $("lb-rungs").innerHTML = rungs;
       $("lb-roomname").textContent = r.name.toUpperCase();
       $("lb-roomlimits").textContent = roomSign(r) + " · " + roomSideSign(r);
+      $("lb-takemarker").textContent = "+" + pillAmt(MARKER_AMOUNT);
+      if (TT.on && TT.small && this.getBankroll() < 5000) {
+        $("lb-roomname").textContent = "SMALL STACK";
+        $("lb-roomlimits").textContent = "$5 – $250 · SIDE $25";
+      }
       $("lb-markerowed").textContent = owed > 0 ? "MARKER " + fmt(owed) : "MARKER";
       var pay = $("lb-paymarker"), can = this.canPayMarker();
       pay.disabled = !can;
@@ -9130,10 +9159,26 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var self = this;
       if (this.mode !== "campaign") return false;
       var b = this.getBankroll(), g = this.getGoal();
-      if (b < 25) {
+      if (b < (TT.on && TT.small ? 5 : 25)) {
         // Broke in the campaign is a marker, not a free reset — until the
         // credit line is done, and then the campaign is too.
         var owed = self.getDebt(), credit = self.canTakeMarker();
+        if (TT.on && TT.small && (TT.fun || !credit)) {
+          var first = !TT.fun;
+          if (first) TT.knockOut();
+          $("ov-gameover-sub").textContent = first
+            ? "Broke, and your marker's used. Your week is over: final score " + TT.money(b - owed) + "."
+            : "Broke again. This is just for fun, so here's another $1,000.";
+          $("ov-loan").textContent = "REBUY $1,000 · JUST FOR FUN";
+          $("ov-loan-terms").textContent = "keep playing any game · it won't count and you can't win";
+          $("ov-gameover").classList.add("on");
+          $("ov-loan").onclick = function () {
+            $("ov-gameover").classList.remove("on");
+            TT.funRebuy();
+            if (onDone) onDone();
+          };
+          return true;
+        }
         if (TT.on && TT.points) {
           // points week: a busted game is a free rebuy, back to a fresh $10,000
           $("ov-gameover-sub").textContent = "This game's $10,000 is gone. Rebuy and start this game over. The loss doesn't count.";
@@ -9154,15 +9199,17 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
             ? "The purse is gone. " + (unpaid ? "You're holding " + unpaid + " of " + max + " unpaid markers." : "The house will cover you.")
             : "Broke with " + max + " unpaid markers. You're out for the week.";
           $("ov-loan").textContent = credit
-            ? "SIGN MARKER · " + (unpaid + 1) + " OF " + max + " UNPAID"
+            ? (TT.small ? "SIGN YOUR $" + fmt(MARKER_AMOUNT) + " MARKER" : "SIGN MARKER · " + (unpaid + 1) + " OF " + max + " UNPAID")
             : "SEE THE BOARD";
           $("ov-loan-terms").textContent = credit
-            ? "$" + fmt(MARKER_AMOUNT * (1 + MARKER_INTEREST)) + " to clear · go broke holding " + max + " unpaid and you're out"
+            ? (TT.small ? "$" + fmt(Math.round(MARKER_AMOUNT * (1 + MARKER_INTEREST))) + " to pay back · your only one this week"
+                        : "$" + fmt(MARKER_AMOUNT * (1 + MARKER_INTEREST)) + " to clear · go broke holding " + max + " unpaid and you're out")
             : "final score " + TT.money(b - owed);
           $("ov-gameover").classList.add("on");
           $("ov-loan").onclick = function () {
             if (credit) self.takeMarker();
             $("ov-gameover").classList.remove("on");
+            if (credit && TT.small) { if (onDone) onDone(); return; }   // Small Stack: the marker's in, keep playing right here
             self.showMenu();
             if (!credit) TT.showBoard();
             if (onDone) onDone();
@@ -14489,7 +14536,13 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
        game has its own $10,000 wallet per player, fresh every day, with free
        rebuys, and whoever is on top of a game at midnight takes its 1-3 points. */
     var POINTS_FROM = "2026-11-22", POINTS_CASH = 10000;
-    function isPoints(week) { return !!week && String(week) >= POINTS_FROM; }
+    /* Small Stack weeks: one wallet for every game, $1,000 for the whole week, one $500 marker,
+       $5 chips and a $250 max under $5,000. No points, no per-game wallets, no hot games. */
+    var SMALL_WEEKS = { "2026-12-06": 1 };
+    function isSmall(week) { return !!SMALL_WEEKS[String(week || "")]; }
+    function sundayOf(day) { var t = Date.parse(day + "T12:00:00Z"); return new Date(t - new Date(t).getUTCDay() * 86400000).toISOString().slice(0, 10); }
+    function isPoints(week) { return !!week && String(week) >= POINTS_FROM && !isSmall(week); }
+    TT.small = false; TT.fun = false;
     TT.points = false;
     function gslug(g) { return String(g || "lobby").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
     /** A game's points for a day, 1-3: the same sum the server does. */
@@ -14559,10 +14612,21 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       store.setStr(k("dirty"), "");
     }
 
-    TT.key = k;
+    /* Knocked out of a Small Stack week: play on for fun on a wallet of its own. The real one
+       (what the board scores) stays as it was, and is what still gets sent up. */
+    TT.key = function (name) {
+      if (TT.fun && (name === "bankroll" || name === "debt" || name === "room")) return k("fun." + name);
+      return k(name);
+    };
+    TT.funRebuy = function () {
+      TT.fun = true;
+      store.set(k("fun.bankroll"), (frame && frame.start_cash) || 1000);
+      store.set(k("fun.debt"), 0);
+      store.setStr(k("fun.room"), "BASEMENT");
+    };
     TT.markers = function () { return Math.round(store.get(k("markers"), 0)); };
     /** Markers still owed on: the campaign's rule, 3 at a time, paid back frees one. */
-    TT.unpaid = function () { return Math.ceil(Math.max(0, store.get(k("debt"), 0)) / 7500); };
+    TT.unpaid = function () { return Math.ceil(Math.max(0, store.get(k("debt"), 0)) / ((frame && frame.marker_owed) || 7500)); };
     TT.isOut = function () { return store.getStr(k("out"), "") === "1"; };
     TT.max = function () { return frame ? frame.max_markers : 3; };
     TT.signMarker = function () { store.set(k("markers"), TT.markers() + 1); TT.changed(true); };
@@ -14652,7 +14716,9 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var nextWk = "";
       try { var nd = new Date((frame && frame.week) + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nextWk = nd.toISOString().slice(0, 10); } catch (e) {}
       $("tt-over-big").textContent = "THE WEEK IS OVER";
-      $("tt-over-sub").textContent = isPoints(nextWk)
+      $("tt-over-sub").textContent = isSmall(nextWk)
+        ? "Midnight Saturday. The board is final. Next up is Small Stack Week: $1,000 for every game, and it has to last all week."
+        : isPoints(nextWk)
         ? "Midnight Saturday. The board is final. Next up is a points week: every game starts at $10,000."
         : "Midnight Saturday. The board is final and a new week starts at $5,000.";
       $("tt-over-go").textContent = "SEE WHO WON";
@@ -14726,6 +14792,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       function list(day) {
         day = day || TT.day || (frame && frame.day);
         if (!day) return [];
+        if (isSmall(sundayOf(day))) return [];     // Small Stack: no hot games
         var n = Math.round((Date.parse(day + "T12:00:00Z") - Date.parse("2026-01-01T12:00:00Z")) / 86400000);
         if (PICKED[day]) return PICKED[day].slice();
         // from the points week on: each week the games are shuffled once and dealt out two a day,
@@ -15044,6 +15111,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var you = b.me, rank = 0;
       if (!b.final) b.rows.forEach(function (r, i) { if (me && r.name.toLowerCase() === me.toLowerCase()) rank = i + 1; });
       if (!me) return laneSay("ENDS IN " + left(b.ends_at), "JOIN", true);
+      if (you && you.out && !b.daily && isSmall(b.week)) return laneSay("OUT · FINAL " + money(you.net) + " · PLAY ON FOR FUN", "PLAY", true);
       if (you && you.out && !b.daily) return laneSay("OUT FOR THE WEEK", "OUT", false);
       if ((!you || you.fresh) && !isPoints(b.week)) return laneSay("FRESH $" + fmt(b.start_cash) + " WAITING · ENDS IN " + left(b.ends_at), "PLAY", true);
       if (isPoints(b.week)) {
@@ -15102,7 +15170,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     }
     /** The purse moved by [delta] at the table you are at. Markers do not count. */
     TT.track = function (delta) {
-      if (!TT.on || TT.quiet || !TT.game || !delta || !TT.week) return;
+      if (!TT.on || TT.quiet || TT.fun || !TT.game || !delta || !TT.week) return;
       var s = readStats(), g = s[TT.game] || (s[TT.game] = { net: 0, best: 0 });
       g.net += delta;
       if (delta > g.best) g.best = delta;
@@ -15476,7 +15544,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         document.body.appendChild(ov);
         var sel = ov.querySelector("#tt-duelgame");
         DUEL_GAMES.forEach(function (g) { var o = document.createElement("option"); o.value = g; o.textContent = g; sel.appendChild(o); });
-        [500, 1000, 2500, 5000, 10000].forEach(function (v) {
+        (TT.small ? [25, 50, 100, 250, 500] : [500, 1000, 2500, 5000, 10000]).forEach(function (v) {
           var b = document.createElement("button"); b.type = "button"; b.textContent = "$" + fmt(v);
           b.onclick = function () { ov.querySelector("#tt-duelpot").value = v; };
           ov.querySelector(".tt-duelpots").appendChild(b);
@@ -15577,7 +15645,17 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       b = b || board;
       var ol = document.querySelector("#tt-rules .tt-rlist");
       if (ol && RULES_DAILY === null) RULES_DAILY = { list: ol.innerHTML, sub: $("tt-rules-sub").textContent };
-      if (ol && b && isPoints(b.week)) {
+      if (ol && b && isSmall(b.week)) {
+        $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · SMALL STACK WEEK";
+        ol.innerHTML =
+          "<li><b>$1,000, and it has to last all week.</b> One wallet for every game. It does NOT reset at midnight.</li>" +
+          "<li><b>Play any game you want,</b> and make your money however you like.</li>" +
+          "<li><b>Under $5,000: bets are $5 to $250,</b> and side bets up to $25. $5 chips are on the rack.</li>" +
+          "<li><b>$5,000 and up: you're on the Basement floor,</b> $25 to $500. Drop back under $5,000 and you're back to the $250 cap.</li>" +
+          "<li><b>One marker for the week: $500,</b> paid back at $550. Whatever's still owed at the end comes off your score.</li>" +
+          "<li><b>Go broke after your marker and you're out.</b> You can rebuy $1,000 and keep playing for fun, but you can't win.</li>" +
+          "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
+      } else if (ol && b && isPoints(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · PLAYED FOR POINTS";
         ol.innerHTML =
           "<li><b>Every game has its own $10,000.</b> Each table has a separate wallet, and every one of them resets to $10,000 at midnight.</li>" +
@@ -15713,7 +15791,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
           if (faces && !typing) { try { store.setStr("c4tb.walkme", n); } catch (e) {} }
           $("tt-join").classList.remove("on");
           // you're in: the piece goes up on the wall while the tournament loads behind it
-          if (faces && typeof Intro !== "undefined") {
+          if (faces && typeof Intro !== "undefined" && !isSmall(board && board.week)) {   // no graffiti piece in a Small Stack week
             try { if (board && board.week) store.setStr("ftt.weekintro", board.week); } catch (e) {}
             try { Intro.play(function () { try { Intro.demo(); } catch (e) {} }); } catch (e) {}
           }
@@ -15772,6 +15850,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         TT.week = s.week;
         TT.day = s.daily ? s.day : "";
         TT.points = isPoints(s.week);
+        TT.small = s.mode === "small" || isSmall(s.week); TT.fun = false;
         var local = store.getStr(k("dirty"), "");
         if (TT.points) {
           rpc("c4tb_game_mine", { p_name: myName(), p_token: token() }).then(function (rows) {
@@ -15801,7 +15880,12 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
             store.setStr(kw("stats"), JSON.stringify(m));
           }, function () {});
         }
-        if (s.out && !TT.points) { store.setStr(k("out"), "1"); refreshLane(); return showBoard(); }
+        if (s.out && TT.small) {
+          // out of Small Stack Week: the score is locked, and the tables are there to play for fun
+          store.setStr(k("out"), "1");
+          TT.fun = true;
+          if (store.getStr(k("fun.bankroll"), "") === "") TT.funRebuy();
+        } else if (s.out && !TT.points) { store.setStr(k("out"), "1"); refreshLane(); return showBoard(); }
         TT.on = true; TT.closed = false;
         Shell.mode = "campaign";
         Shell.showLobby();
@@ -15903,7 +15987,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         $("tt-you-today").textContent = signedS(y.today);
         $("tt-you-today").className = y.today > 0 ? "up" : y.today < 0 ? "down" : "";
         // only what you'd want to know: what you owe, and if you're out
-        $("tt-you-tags").textContent = [y.owed ? "OWES " + amt(y.owed) + " · " + Math.ceil(y.owed / 7500) + "/" + b.max_markers + " MARKERS" : "",
+        $("tt-you-tags").textContent = [y.owed ? "OWES " + amt(y.owed) + " · " + Math.ceil(y.owed / (b.marker_owed || 7500)) + "/" + b.max_markers + (b.max_markers === 1 ? " MARKER" : " MARKERS") : "",
           y.out ? (b.daily ? "OUT FOR TODAY" : "OUT FOR THE WEEK") : ""].filter(Boolean).join(" · ");
       }
 
@@ -16819,8 +16903,9 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       host.querySelector(".k").textContent = "WEEK " + (f.week_no || 1) + " · " +
         (f.day_no === 7 ? "FINAL DAY" : "DAY " + (f.day_no || 1));
       host.querySelector(".v").textContent = "$" + fmt(bank);
-      host.querySelector(".g").textContent = (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") +
-        "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();
+      host.querySelector(".g").textContent = TT.fun ? "OUT · JUST FOR FUN" : TT.small
+        ? (owed > 0 ? "OWES $" + fmt(owed) : TT.markers() ? "MARKER PAID" : "ONE $500 MARKER") + " · SMALL STACK"
+        : (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") + "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();
       return;
     }
     host.querySelector(".k").textContent = "CAMPAIGN";
@@ -20046,7 +20131,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         // Short of every raise: the pit lends at the felt rather than fold a
         // good hand for want of chips. Free play has no house to borrow from.
         if (Shell.mode === "campaign" && playChoices().length < PLAY_OPTIONS[street()].length && Shell.canTakeMarker()) {
-          a.appendChild(actionBtn("MARKER +5,000", "#D9B23A", function () {
+          a.appendChild(actionBtn("MARKER +" + fmt(MARKER_AMOUNT), "#D9B23A", function () {
             Shell.takeMarker();
             bankroll = Shell.getBankroll();
             setMessage("Marker taken — play on");
@@ -20499,7 +20584,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         // Short of the play bet: the pit lends at the felt rather than fold a
         // good hand for want of chips. Free play has no house to borrow from.
         if (Shell.mode === "campaign" && bankroll < playCost() && Shell.canTakeMarker()) {
-          a.appendChild(actionBtn("MARKER +5,000", "#D9B23A", function () {
+          a.appendChild(actionBtn("MARKER +" + fmt(MARKER_AMOUNT), "#D9B23A", function () {
             Shell.takeMarker();
             bankroll = Shell.getBankroll();
             setMessage("Marker taken — play on");
@@ -21032,7 +21117,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         // second good hand go for want of chips. Free play has no house.
         if (Shell.mode === "campaign" && picked.length === 2 &&
             bankroll < splitCost() && Shell.canTakeMarker()) {
-          a.appendChild(actionBtn("MARKER +5,000", GOLD, function () {
+          a.appendChild(actionBtn("MARKER +" + fmt(MARKER_AMOUNT), GOLD, function () {
             Shell.takeMarker();
             bankroll = Shell.getBankroll();
             setMessage("Marker taken — split if you like");
@@ -21455,7 +21540,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       } else if (phase === "preflop" || phase === "flop") {
         a.appendChild(actionBtn("CHECK", DIM, check));
         if (Shell.mode === "campaign" && bankroll < playCost() && Shell.canTakeMarker()) {
-          a.appendChild(actionBtn("MARKER +5,000", BRASS, function () {
+          a.appendChild(actionBtn("MARKER +" + fmt(MARKER_AMOUNT), BRASS, function () {
             Shell.takeMarker();
             bankroll = Shell.getBankroll();
             setMessage("Marker taken — play on");
@@ -21470,7 +21555,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         // Short of the last raise: the pit lends at the felt rather than
         // force a fold. Free play has no house to borrow from.
         if (Shell.mode === "campaign" && bankroll < playCost() && Shell.canTakeMarker()) {
-          a.appendChild(actionBtn("MARKER +5,000", BRASS, function () {
+          a.appendChild(actionBtn("MARKER +" + fmt(MARKER_AMOUNT), BRASS, function () {
             Shell.takeMarker();
             bankroll = Shell.getBankroll();
             setMessage("Marker taken — play on");
@@ -21923,7 +22008,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         // Short of the raise: the pit lends at the felt rather than force a
         // fold. Free play has no house to borrow from.
         if (Shell.mode === "campaign" && bankroll < anteStake && Shell.canTakeMarker()) {
-          a.appendChild(actionBtn("MARKER +5,000", BRASS, function () {
+          a.appendChild(actionBtn("MARKER +" + fmt(MARKER_AMOUNT), BRASS, function () {
             Shell.takeMarker();
             bankroll = Shell.getBankroll();
             setMessage("Marker taken — play on");
@@ -27265,7 +27350,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       renderRing = function () {
         var rackv = chipsFor(bankroll, Shell.limits());
         // six chips won't fit five places: the room's five biggest take them
-        var show = rackv.length >= 5 ? rackv.slice(-5) : vals;
+        var show = rackv.length >= 5 ? rackv.slice(-5) : rackv[0] < 25 ? rackv.concat(vals.filter(function (v) { return rackv.indexOf(v) < 0; })).slice(0, 5) : vals;
         [].forEach.call(rack.children, function (b, i) {
           if (+b.getAttribute("data-chip") !== show[i]) { b.setAttribute("data-chip", show[i]); b.innerHTML = chipFace(show[i]); }
         });
