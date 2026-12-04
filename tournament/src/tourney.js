@@ -2220,7 +2220,11 @@
         list.appendChild(rh);
         if (differs) list.appendChild(sw);
         var pts = isPoints(rulesWeek === "next" ? nx : wk);
-        var icons = pts ? ["💵", "🔁", "🎯", "🕛", "🏆", "🔥", "🙂"] : ["💵", "🏆", "🔥", "📝", "📋", "📱"];
+        var rw = rulesWeek === "next" ? nx : wk;
+        var icons = pts ? ["💵", "🔁", "🎯", "🕛", "🏆", "🔥", "🙂"]
+          : isBleed(rw) ? ["💵", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
+          : isSmall(rw) ? ["💵", "🎲", "🪙", "🏛️", "📝", "💀", "🚫"]
+          : ["💵", "🏆", "🔥", "📝", "📋", "📱"];
         [].forEach.call(ol.children, function (li, i) {
           var c = li.cloneNode(true), b = c.querySelector("b");
           var title = b ? b.textContent : "Rule " + (i + 1);
