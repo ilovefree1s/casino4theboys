@@ -5108,7 +5108,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.39</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.40</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -12272,15 +12272,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
    * A flush beats a full house; A-6-7-8-9 is the low straight; a straight still beats trips.
    * The pay tables are tuned so the edge matches this app's regular UTH (simulated, near-optimal play):
    *   main game within ~1% of regular, Trips to the hundredth, Bad Beat within ~0.2%.
-   * Campaign, Play Testing and the tournament (in a points week, once its server lists the game). */
+   * Campaign, Play Testing and the tournament, always. */
   $("pk-shortdeck").addEventListener("click", function () { Holdem.enter("short"); Shell.show("holdem"); });
-  (function () {
-    var show = Shell.show;
-    Shell.show = function (name) {
-      if (name === "poker") $("pk-shortdeck").style.display = typeof TT !== "undefined" && TT.on && TT.points && !(TT.hasGame && TT.hasGame("Short Deck UTH")) ? "none" : "";
-      return show.apply(this, arguments);
-    };
-  })();
   /* ---------- walk-ups: people come up to the table asking for money (everywhere, about 1 hand in 10) ----------
    * Between hands someone walks up. Strangers spin a sad story and mostly
    * vanish with the cash. Friends want a spot to go play something else and
