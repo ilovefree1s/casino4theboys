@@ -1,0 +1,11 @@
+# Bleed Week
+
+Runs Sunday 2026-12-13 to Saturday 2026-12-19. Built in v2.43 (game) and supabase/part24/a.sql (server).
+
+- One wallet for every game, $5,000, no markers. No hot games. Most money at midnight Saturday wins.
+- Every hour on the hour, around the clock: chips bleed 1% of whatever you hold.
+- Plus 0.1% for each hour in a row without playing a hand (1.1%, 1.2%, ...). Any hand puts it back to 1%.
+- The bleed runs from Sunday midnight for everyone: joining late starts you at what $5,000 has bled to (flat 1%).
+- The server bleeds anyone who isn't on (the board shows it); the phone takes it as each hour turns, with a toast,
+  and the lobby money line shows "BLEED −$X IN mm:ss".
+- Broke (under $25): out, score locked. Rebuy $5,000 to play on for fun (doesn't bleed, doesn't count).

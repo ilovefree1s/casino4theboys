@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.42"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.43"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -736,7 +736,7 @@ sub("      this.setDebt(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST));
     "      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));\n      if (TT.on) TT.signMarker();")
 sub("      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n",
     "      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n"
-    "      if (TT.on && TT.small && TT.markers() >= TT.max()) return false;      // Small Stack: one marker a week, paid back or not\n")
+    "      if (TT.on && (TT.small || TT.bleed) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: none\n")
 sub("  var FREE_LIMITS = {", "  var SMALL_LIMITS = { min: 5, max: 250, sideMax: 25, badBeatMax: 5, enforced: true };\n  var FREE_LIMITS = {")
 sub("""    limits: function () {
       if (this.mode !== "campaign") return FREE_LIMITS;""", """    limits: function () {
@@ -772,13 +772,13 @@ sub("""      var b = this.getBankroll(), g = this.getGoal();
       if (b < 25) {""", """      var b = this.getBankroll(), g = this.getGoal();
       if (b < (TT.on && TT.small ? 5 : 25)) {""")
 sub("""        if (TT.on && TT.points) {
-          // points week: a busted game is a free rebuy, back to a fresh $10,000""", """        if (TT.on && TT.small && (TT.fun || !credit)) {
-          var first = !TT.fun;
+          // points week: a busted game is a free rebuy, back to a fresh $10,000""", """        if (TT.on && (TT.small || TT.bleed) && (TT.fun || !credit)) {
+          var first = !TT.fun, sc = (TT.frame() && TT.frame().start_cash) || 1000;
           if (first) TT.knockOut();
           $("ov-gameover-sub").textContent = first
-            ? "Broke, and your marker's used. Your week is over: final score " + TT.money(b - owed) + "."
-            : "Broke again. This is just for fun, so here's another $1,000.";
-          $("ov-loan").textContent = "REBUY $1,000 · JUST FOR FUN";
+            ? (TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
+            : "Broke again. This is just for fun, so here's another $" + fmt(sc) + ".";
+          $("ov-loan").textContent = "REBUY $" + fmt(sc) + " · JUST FOR FUN";
           $("ov-loan-terms").textContent = "keep playing any game · it won't count and you can't win";
           $("ov-gameover").classList.add("on");
           $("ov-loan").onclick = function () {
@@ -811,7 +811,7 @@ sub("""            ? "$" + fmt(MARKER_AMOUNT * (1 + MARKER_INTEREST)) + " to cle
 h = h.replace('"MARKER +5,000"', '"MARKER +" + fmt(MARKER_AMOUNT)')
 # the lobby's money line: playing for fun says so
 sub("""      host.querySelector(".g").textContent = (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") +
-        "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""", """      host.querySelector(".g").textContent = TT.fun ? "OUT · JUST FOR FUN" : TT.small
+        "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""", """      host.querySelector(".g").textContent = TT.fun ? "OUT · JUST FOR FUN" : TT.bleed ? TT.bleedLine() : TT.small
         ? (owed > 0 ? "OWES $" + fmt(owed) : TT.markers() ? "MARKER PAID" : "ONE $500 MARKER") + " · GEN POP"
         : (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") + "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""")
 

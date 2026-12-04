@@ -192,7 +192,14 @@
       place();
     }
     setTimeout(init, 0);
-    return { save: save, saved: function () { return saved; }, place: place };
+    /** Money taken off (or added to) the table you're sitting at, through the table itself. False when not at one. */
+    function credit(x) {
+      var scr = document.querySelector(".screen.on"), back = scr && scr.querySelector(".wayout");
+      var purse = scr && [".purse", ".uth-money", "#rl-bankroll"].map(function (q) { return scr.querySelector(q); }).filter(Boolean)[0];
+      if (!cur || !back || !purse || !cur.mod.credit) return false;
+      try { cur.mod.credit(x); return true; } catch (e) { return false; }
+    }
+    return { save: save, saved: function () { return saved; }, place: place, credit: credit };
   })();
   try { window.Seat = Seat; } catch (e) {}
   /* the name on the door turns over to 2.0 with the points week: midnight Eastern, Sunday 22 November */

@@ -78,9 +78,14 @@
        $5 chips and a $250 max under $5,000. No points, no per-game wallets, no hot games. */
     var SMALL_WEEKS = { "2026-12-06": 1 };
     function isSmall(week) { return !!SMALL_WEEKS[String(week || "")]; }
+    /* Bleed weeks: one wallet, $5,000, no markers; the chips bleed on the hour (see the bleed below). */
+    var BLEED_WEEKS = { "2026-12-13": 1 };
+    function isBleed(week) { return !!BLEED_WEEKS[String(week || "")]; }
+    /** A week played on one stack you can go out of (Gen Pop, Bleed): out means playing on just for fun. */
+    function isStack(week) { return isSmall(week) || isBleed(week); }
     function sundayOf(day) { var t = Date.parse(day + "T12:00:00Z"); return new Date(t - new Date(t).getUTCDay() * 86400000).toISOString().slice(0, 10); }
-    function isPoints(week) { return !!week && String(week) >= POINTS_FROM && !isSmall(week); }
-    TT.small = false; TT.fun = false;
+    function isPoints(week) { return !!week && String(week) >= POINTS_FROM && !isStack(week); }
+    TT.small = false; TT.bleed = false; TT.fun = false;
     TT.points = false;
     function gslug(g) { return String(g || "lobby").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
     /** A game's points for a day, 1-3: the same sum the server does. */
@@ -168,6 +173,71 @@
     TT.isOut = function () { return store.getStr(k("out"), "") === "1"; };
     TT.max = function () { return frame ? frame.max_markers : 3; };
     TT.signMarker = function () { store.set(k("markers"), TT.markers() + 1); TT.changed(true); };
+
+    /* ---- Bleed Week: every hour on the hour the chips bleed 1%, plus 0.1% for each hour in a row without a hand ----
+       The server works out the same bleed for anyone who isn't here; this phone takes it as each hour turns over. */
+    var HOUR = 3600000;
+    function hourNow() { return Math.floor(now() / HOUR); }
+    function bleedRate(t, lp) { return ((frame && +frame.bleed) || 0.01) + ((frame && +frame.bleed_grow) || 0.001) * Math.max(0, (t - 1) - lp); }
+    /** What the next bleed costs and when, for the money line. */
+    TT.bleedInfo = function () {
+      if (!TT.on || !TT.bleed || TT.fun || TT.closed || TT.isOut()) return null;
+      var h = hourNow(), lp = Math.round(store.get(k("playedAt"), h)), rate = bleedRate(h + 1, lp), cash = Shell.getBankroll();
+      return { secs: Math.max(0, Math.ceil(((h + 1) * HOUR - now()) / 1000)), rate: rate, loss: cash - Math.floor(cash * (1 - rate)) };
+    };
+    TT.bleedLine = function () {
+      var b = TT.bleedInfo();
+      if (!b) return "";
+      var m = Math.floor(b.secs / 60), sec = b.secs % 60;
+      return "BLEED −$" + fmt(b.loss) + " IN " + m + ":" + (sec < 10 ? "0" : "") + sec;
+    };
+    var bleedTip = null, bleedTipT = 0;
+    function bleedNote(loss, rate) {
+      if (!bleedTip) {
+        bleedTip = document.createElement("div");
+        bleedTip.style.cssText = "position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;padding:7px 14px;" +
+          "border-radius:999px;background:rgba(40,4,8,.94);border:1.5px solid #FF3B4D;color:#FF8A95;font:800 12px system-ui,sans-serif;" +
+          "letter-spacing:.08em;pointer-events:none;transition:opacity .4s;opacity:0;white-space:nowrap";
+        document.body.appendChild(bleedTip);
+      }
+      bleedTip.textContent = "🩸 BLEED −$" + fmt(loss) + " · " + (Math.round(rate * 1000) / 10) + "%";
+      bleedTip.style.opacity = "1";
+      clearTimeout(bleedTipT); bleedTipT = setTimeout(function () { bleedTip.style.opacity = "0"; }, 2600);
+    }
+    /** Takes every bleed due since the last one. [quiet]: from inside a save, so it doesn't start another. */
+    function applyBleed(quiet) {
+      if (!TT.on || !TT.bleed || TT.fun || TT.closed || TT.isOut()) return;
+      var h = hourNow(), last = Math.round(store.get(k("bledAt"), -1));
+      if (last < 0) { store.set(k("bledAt"), h); return; }
+      if (h <= last) return;
+      var lp = Math.round(store.get(k("playedAt"), last)), f = 1, rate = 0;
+      for (var t = last + 1; t <= h; t++) { rate = bleedRate(t, lp); f *= 1 - rate; }
+      var cash = Shell.getBankroll(), left = Math.floor(cash * f), loss = cash - left;
+      store.set(k("bledAt"), h);
+      if (loss <= 0) return;
+      TT.quiet = true;
+      try {
+        // at a table, the table's own stack takes it (so the next hand can't put it back)
+        if (!(typeof Seat !== "undefined" && Seat.credit && Seat.credit(-loss))) Shell.setBankroll(left);
+      } finally { TT.quiet = false; }
+      bleedNote(loss, rate);
+      if (!quiet) TT.changed(true);
+    }
+    /** A hand was played: the bleed goes back to 1% from the next hour. */
+    function playedHand() {
+      if (!TT.on || !TT.bleed || TT.fun) return;
+      var h = hourNow();
+      if (Math.round(store.get(k("playedAt"), -1)) === h) return;
+      store.set(k("playedAt"), h);
+      rpc("c4tb_played", { p_name: myName(), p_token: token() }).then(function () {}, function () {});
+    }
+    setInterval(function () {
+      if (!TT.on || !TT.bleed) return;
+      applyBleed();
+      var g = document.querySelector("#screen-lobby.on #lb-campaign-line .g"), v = document.querySelector("#screen-lobby.on #lb-campaign-line .v");
+      if (g && !TT.fun) g.textContent = TT.bleedLine();
+      if (v) v.textContent = "$" + fmt(Shell.getBankroll());
+    }, 1000);
     TT.knockOut = function () { store.setStr(k("out"), "1"); TT.changed(true); };
 
     /** The purse moved: send it up shortly, or right now. */
@@ -201,6 +271,7 @@
     function push(keepalive) {
       if (!TT.week || TT.closed) return;
       if (TT.points) return pushGames(keepalive);
+      if (TT.bleed && TT.on) applyBleed(true);
       if (inflight) { again = true; return; }
       inflight = true;
       var w = readWallet(), wk = TT.week, daily = !!TT.day;
@@ -254,7 +325,9 @@
       var nextWk = "";
       try { var nd = new Date((frame && frame.week) + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nextWk = nd.toISOString().slice(0, 10); } catch (e) {}
       $("tt-over-big").textContent = "THE WEEK IS OVER";
-      $("tt-over-sub").textContent = isSmall(nextWk)
+      $("tt-over-sub").textContent = isBleed(nextWk)
+        ? "Midnight Saturday. The board is final. Next up is Bleed Week: $5,000, and it bleeds every hour."
+        : isSmall(nextWk)
         ? "Midnight Saturday. The board is final. Next up is Gen Pop Week: $1,000 for every game, and it has to last all week."
         : isPoints(nextWk)
         ? "Midnight Saturday. The board is final. Next up is a points week: every game starts at $10,000."
@@ -330,7 +403,7 @@
       function list(day) {
         day = day || TT.day || (frame && frame.day);
         if (!day) return [];
-        if (isSmall(sundayOf(day))) return [];     // Small Stack: no hot games
+        if (isStack(sundayOf(day))) return [];     // Gen Pop and Bleed weeks: no hot games
         var n = Math.round((Date.parse(day + "T12:00:00Z") - Date.parse("2026-01-01T12:00:00Z")) / 86400000);
         if (PICKED[day]) return PICKED[day].slice();
         // from the points week on: each week the games are shuffled once and dealt out two a day,
@@ -649,12 +722,12 @@
       else if (b.status === "live" && !$("tt-rules").classList.contains("on")) {
         // next week is Gen Pop Week: say so once, the first time the app is opened before it starts
         var nx = ""; try { var nd = new Date(b.week + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nx = nd.toISOString().slice(0, 10); } catch (e) {}
-        if (isSmall(nx) && !store.getStr("ftt.nextnote." + nx, "")) { store.setStr("ftt.nextnote." + nx, "1"); showNext(nx); }
+        if (isStack(nx) && !store.getStr("ftt.nextnote." + nx, "")) { store.setStr("ftt.nextnote." + nx, "1"); showNext(nx); }
       }
       var you = b.me, rank = 0;
       if (!b.final) b.rows.forEach(function (r, i) { if (me && r.name.toLowerCase() === me.toLowerCase()) rank = i + 1; });
       if (!me) return laneSay("ENDS IN " + left(b.ends_at), "JOIN", true);
-      if (you && you.out && !b.daily && isSmall(b.week)) return laneSay("OUT · FINAL " + money(you.net) + " · PLAY ON FOR FUN", "PLAY", true);
+      if (you && you.out && !b.daily && isStack(b.week)) return laneSay("OUT · FINAL " + money(you.net) + " · PLAY ON FOR FUN", "PLAY", true);
       if (you && you.out && !b.daily) return laneSay("OUT FOR THE WEEK", "OUT", false);
       if ((!you || you.fresh) && !isPoints(b.week)) return laneSay("FRESH $" + fmt(b.start_cash) + " WAITING · ENDS IN " + left(b.ends_at), "PLAY", true);
       if (isPoints(b.week)) {
@@ -714,6 +787,7 @@
     /** The purse moved by [delta] at the table you are at. Markers do not count. */
     TT.track = function (delta) {
       if (!TT.on || TT.quiet || TT.fun || !TT.game || !delta || !TT.week) return;
+      playedHand();
       var s = readStats(), g = s[TT.game] || (s[TT.game] = { net: 0, best: 0 });
       g.net += delta;
       if (delta > g.best) g.best = delta;
@@ -1179,7 +1253,7 @@
     /** A heads-up about next week's rules, on the same sheet. */
     function showNext(nx) {
       setRules({ week: nx });
-      $("tt-rules-head").textContent = "GEN POP WEEK";
+      $("tt-rules-head").textContent = isBleed(nx) ? "BLEED WEEK" : "GEN POP WEEK";
       $("tt-rules-sub").textContent = "NEXT WEEK · STARTS SUNDAY 12:00 AM EASTERN";
       $("tt-rules-ok").textContent = "GOT IT";
       $("tt-rules").classList.add("on");
@@ -1198,7 +1272,17 @@
       b = b || board;
       var ol = document.querySelector("#tt-rules .tt-rlist");
       if (ol && RULES_DAILY === null) RULES_DAILY = { list: ol.innerHTML, sub: $("tt-rules-sub").textContent };
-      if (ol && b && isSmall(b.week)) {
+      if (ol && b && isBleed(b.week)) {
+        $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · BLEED WEEK";
+        ol.innerHTML =
+          "<li><b>$5,000, one wallet for every game,</b> and it has to last all week. No markers.</li>" +
+          "<li><b>Every hour on the hour, your chips bleed 1%</b> of whatever you're holding, day and night, even with the app closed.</li>" +
+          "<li><b>Don't play, and it bleeds faster:</b> 0.1% more for every hour in a row without a hand (1.1%, 1.2%, …). Play any hand and it's back to 1%.</li>" +
+          "<li><b>The bleed starts Sunday at midnight for everyone.</b> Join late and you start with what $5,000 has bled down to by then.</li>" +
+          "<li><b>Your money line shows the next bleed</b> and what it'll cost.</li>" +
+          "<li><b>Go broke and you're out.</b> You can rebuy $5,000 and keep playing for fun, but you can't win.</li>" +
+          "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
+      } else if (ol && b && isSmall(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · GEN POP WEEK";
         ol.innerHTML =
           "<li><b>$1,000, and it has to last all week.</b> One wallet for every game. It does NOT reset at midnight.</li>" +
@@ -1344,7 +1428,7 @@
           if (faces && !typing) { try { store.setStr("c4tb.walkme", n); } catch (e) {} }
           $("tt-join").classList.remove("on");
           // you're in: the piece goes up on the wall while the tournament loads behind it
-          if (faces && typeof Intro !== "undefined" && !isSmall(board && board.week)) {   // no graffiti piece in a Small Stack week
+          if (faces && typeof Intro !== "undefined" && !isStack(board && board.week)) {   // no graffiti piece in a Gen Pop or Bleed week
             try { if (board && board.week) store.setStr("ftt.weekintro", board.week); } catch (e) {}
             try { Intro.play(function () { try { Intro.demo(); } catch (e) {} }); } catch (e) {}
           }
@@ -1403,7 +1487,7 @@
         TT.week = s.week;
         TT.day = s.daily ? s.day : "";
         TT.points = isPoints(s.week);
-        TT.small = s.mode === "small" || isSmall(s.week); TT.fun = false;
+        TT.small = s.mode === "small" || isSmall(s.week); TT.bleed = s.mode === "bleed" || isBleed(s.week); TT.fun = false;
         var local = store.getStr(k("dirty"), "");
         if (TT.points) {
           rpc("c4tb_game_mine", { p_name: myName(), p_token: token() }).then(function (rows) {
@@ -1433,7 +1517,12 @@
             store.setStr(kw("stats"), JSON.stringify(m));
           }, function () {});
         }
-        if (s.out && TT.small) {
+        if (TT.bleed && !local) {
+          // the server has bled the wallet right up to now; the bleed carries on from this hour
+          store.set(k("bledAt"), hourNow());
+          store.set(k("playedAt"), s.played_at ? Math.floor(Date.parse(s.played_at) / HOUR) : hourNow());
+        }
+        if (s.out && (TT.small || TT.bleed)) {
           // out of Small Stack Week: the score is locked, and the tables are there to play for fun
           store.setStr(k("out"), "1");
           TT.fun = true;
