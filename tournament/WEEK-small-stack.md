@@ -1,6 +1,6 @@
 # Gen Pop Week (built as "Small Stack")
 
-Runs Sunday 2026-12-06 to Saturday 2026-12-12. Built in v2.37 (game) and supabase/part23/a.sql (server).
+Runs Sunday 2026-12-13 to Saturday 2026-12-19 (moved back in v2.45, part25). Built in v2.37 (game) and supabase/part23/a.sql (server).
 
 - One wallet for every game (no points, no per-game wallets, no graffiti intro).
 - $1,000 at the start, NOT refilled each day: the same stack runs Sunday to Saturday.

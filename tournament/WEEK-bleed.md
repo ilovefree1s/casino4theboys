@@ -1,6 +1,6 @@
 # Bleed Week
 
-Runs Sunday 2026-12-13 to Saturday 2026-12-19. Built in v2.43 (game) and supabase/part24/a.sql (server).
+Runs Sunday 2026-12-06 to Saturday 2026-12-12 (moved up in v2.45, part25). Built in v2.43 (game) and supabase/part24/a.sql (server).
 
 - One wallet for every game, $5,000, no markers. No hot games. Most money at midnight Saturday wins.
 - Every hour on the hour, around the clock: chips bleed 1% of whatever you hold.

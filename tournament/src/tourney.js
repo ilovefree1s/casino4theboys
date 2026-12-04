@@ -76,10 +76,10 @@
     var POINTS_FROM = "2026-11-22", POINTS_CASH = 10000;
     /* Small Stack weeks: one wallet for every game, $1,000 for the whole week, one $500 marker,
        $5 chips and a $250 max under $5,000. No points, no per-game wallets, no hot games. */
-    var SMALL_WEEKS = { "2026-12-06": 1 };
+    var SMALL_WEEKS = { "2026-12-13": 1 };
     function isSmall(week) { return !!SMALL_WEEKS[String(week || "")]; }
     /* Bleed weeks: one wallet, $5,000, no markers; the chips bleed on the hour (see the bleed below). */
-    var BLEED_WEEKS = { "2026-12-13": 1 };
+    var BLEED_WEEKS = { "2026-12-06": 1 };
     function isBleed(week) { return !!BLEED_WEEKS[String(week || "")]; }
     /** A week played on one stack you can go out of (Gen Pop, Bleed): out means playing on just for fun. */
     function isStack(week) { return isSmall(week) || isBleed(week); }
@@ -724,7 +724,7 @@
       else if (b.status === "live" && !$("tt-rules").classList.contains("on")) {
         // next week is Gen Pop Week: say so once, the first time the app is opened before it starts
         var nx = ""; try { var nd = new Date(b.week + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nx = nd.toISOString().slice(0, 10); } catch (e) {}
-        if (isStack(nx) && !store.getStr("ftt.nextnote." + nx, "")) { store.setStr("ftt.nextnote." + nx, "1"); showNext(nx); }
+        var nk = "ftt.nextnote." + nx + (isBleed(nx) ? ".bleed" : ".small"); if (isStack(nx) && !store.getStr(nk, "")) { store.setStr(nk, "1"); showNext(nx); }
       }
       var you = b.me, rank = 0;
       if (!b.final) b.rows.forEach(function (r, i) { if (me && r.name.toLowerCase() === me.toLowerCase()) rank = i + 1; });
