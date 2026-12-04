@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.43"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.44"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -829,6 +829,14 @@ sub("""        <span class="pk-txt"><span class="nm">3 SHOT POKER</span><span cl
 sub('{ nm: "POKER",     sub: "8",', '{ nm: "POKER",     sub: "9",')
 sub("  paintMenu();\n  /* ---------- sound",
     (here / "shortdeck.js").read_text() + "  paintMenu();\n  /* ---------- sound")
+
+# ---- BLEED WEEK: the horror dressing (dripping title, red box and board, blood and a heartbeat on each bleed) ----
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    (here / "bleedweek.css").read_text().replace("/*NOSIFER*/", __import__("base64").b64encode((here / "nosifer.woff2").read_bytes()).decode())
+    + "</style>\n\n<!-- ================= MENU ================= -->")
+sub("  paintMenu();\n  /* ---------- sound",
+    (here / "bleedweek.js").read_text().replace("/*HEARTBEAT*/", __import__("base64").b64encode((here / "sfx" / "heartbeat.mp3").read_bytes()).decode())
+    + "  paintMenu();\n  /* ---------- sound")
 
 # ---- Super Buster: when the side bet wins, the main hand pushes instead of busting ----
 sub("""        else if (dealerBj) { returned = 0; lost = true; }

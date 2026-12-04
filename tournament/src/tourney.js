@@ -221,6 +221,7 @@
         if (!(typeof Seat !== "undefined" && Seat.credit && Seat.credit(-loss))) Shell.setBankroll(left);
       } finally { TT.quiet = false; }
       bleedNote(loss, rate);
+      if (typeof BleedFX !== "undefined") BleedFX.drip();
       if (!quiet) TT.changed(true);
     }
     /** A hand was played: the bleed goes back to 1% from the next hour. */
@@ -708,6 +709,7 @@
     function paintLane() {
       var b = board, me = myName();
       if (!b) return;
+      if (typeof BleedFX !== "undefined") BleedFX.theme(b.status === "live" && isBleed(b.week));
       if (b.status === "upcoming") {
         $("tt-tag").textContent = "WEEK 1 · " + b.players.length + " SIGNED UP";
         return laneSay("STARTS SUNDAY 12:00 AM · IN " + left(b.starts_at),
@@ -1531,6 +1533,10 @@
         TT.on = true; TT.closed = false;
         Shell.mode = "campaign";
         Shell.showLobby();
+        if (TT.bleed && typeof BleedFX !== "undefined" && store.getStr("ftt.bleedintro", "") !== s.week) {
+          store.setStr("ftt.bleedintro", s.week);
+          BleedFX.intro();
+        }
         if (hotGo) { var room = hotGo; hotGo = null; try { Shell.show(room); } catch (e) {} }
         hot.banner();
         if (TT.points) points.leaders();
