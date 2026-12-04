@@ -69,6 +69,11 @@
       say("SEAT SAVED · YOUR BETS ARE WAITING");
     }
     /* the two corner buttons ride with whatever table is up: SAVE SEAT just right of the way out, fullscreen just left of your chips */
+    /** Where a bar sits from the top of its table with nothing scrolled, so a button never pokes off the top edge. */
+    function restTop(el) {
+      var scr = el.closest(".screen"); if (!scr) return 0;
+      return el.getBoundingClientRect().top - scr.getBoundingClientRect().top + scr.scrollTop;
+    }
     function place() {
       var scr = document.querySelector(".screen.on"), fs = document.getElementById("fs-btn");
       // where the money is shown: most tables have a purse; craps, Destroyer and roulette write it out plain
@@ -77,19 +82,35 @@
       var table = !!(purse && back && cur);
       if (fs) {
         if (table) {
-          var p = purse.getBoundingClientRect();
-          fs.style.left = Math.max(0, Math.round(p.left - 8 - 34)) + "px"; fs.style.top = Math.max(4, Math.round(p.top + (p.height - 34) / 2)) + "px";
+          // in the table's top bar, just left of your chips, so it scrolls with them
+          var host = purse.parentNode;
+          if (fs.parentNode !== host) {
+            if (getComputedStyle(host).position === "static") host.style.position = "relative";
+            host.appendChild(fs);
+          }
+          fs.style.position = "absolute";
+          var pr = purse.getBoundingClientRect(), hr = host.getBoundingClientRect();
+          fs.style.left = Math.round(pr.left - hr.left - host.clientLeft - 8 - 34) + "px"; fs.style.top = Math.round(Math.max(4 - restTop(host) - host.clientTop, pr.top - hr.top - host.clientTop + (pr.height - 34) / 2)) + "px";
           fs.style.right = "auto"; fs.style.bottom = "auto"; fs.style.marginLeft = "0";
         } else {
           // off the tables it goes back to the corner nothing else uses
-          fs.style.left = ""; fs.style.top = ""; fs.style.right = ""; fs.style.bottom = ""; fs.style.marginLeft = "";
+          if (fs.parentNode !== document.body) document.body.appendChild(fs);
+          fs.style.position = ""; fs.style.left = ""; fs.style.top = ""; fs.style.right = ""; fs.style.bottom = ""; fs.style.marginLeft = "";
         }
       }
       if (!btn) return;
       if (!table || cur.name === "Craps") { btn.hidden = true; return; }      // craps keeps you at the rail until your bets come down
-      var b = back.getBoundingClientRect();
+      // it sits in the table's own top bar, beside the way out, so it scrolls with the other buttons
+      var bar = back.parentNode;
+      if (btn.parentNode !== bar) {
+        if (getComputedStyle(bar).position === "static") bar.style.position = "relative";
+        bar.appendChild(btn);
+      }
       btn.hidden = false;
-      btn.style.left = Math.round(b.right + 7) + "px"; btn.style.top = Math.max(4, Math.round(b.top + (b.height - 34) / 2)) + "px";
+      btn.style.position = "absolute";
+      var br = back.getBoundingClientRect(), barr = bar.getBoundingClientRect();
+      btn.style.left = Math.round(br.right - barr.left - bar.clientLeft + 7) + "px";
+      btn.style.top = Math.round(Math.max(4 - restTop(bar) - bar.clientTop, br.top - barr.top - bar.clientTop + (br.height - 34) / 2)) + "px";
     }
     /* ---- tap your money at a table: take or pay a marker without walking back to the lobby ---- */
     var pop = null;
