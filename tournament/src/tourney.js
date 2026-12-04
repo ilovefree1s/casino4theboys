@@ -106,7 +106,7 @@
     TT.gpts = gpts;
     /* Games added after the tournament began only count once the server lists them too (its points sum
        has to match this one), so each waits for the server's own list of games. Until then it stays out. */
-    var NEWER = { "Pai Gow": 1, "High or Low": 1, "3 Shot Poker": 1, "Breakout Blackjack": 1 }, serverGames = null;
+    var NEWER = { "Pai Gow": 1, "High or Low": 1, "3 Shot Poker": 1, "Breakout Blackjack": 1, "Short Deck UTH": 1 }, serverGames = null;
     try { serverGames = JSON.parse(store.getStr("ftt.games", "null")); } catch (e) { serverGames = null; }
     function hasGame(g) { return !NEWER[g] || !!(serverGames && serverGames.indexOf(g) >= 0); }
     TT.hasGame = hasGame;
@@ -306,7 +306,7 @@
       // the table each game is played at, for telling when a hand is over
       var TABLE = { "Punto Banco": "Baccarat", "Dragon Tiger": "DragonTiger", "Free Bet Blackjack": "Blackjack",
         "Blazing 777": "Blackjack", "Double Down Madness": "DoubleDown", "Ultimate Texas Hold'em": "Holdem",
-        "DJ Wild": "DjWild", "Shootout": "Shootout", "Mini UTH": "MiniUth", "I Luv Suits": "IluvSuits", "Kirby": "Kirby", "Pai Gow": "PaiGow", "High or Low": "HighLow", "3 Shot Poker": "ThreeShot", "Breakout Blackjack": "Breakout",
+        "DJ Wild": "DjWild", "Shootout": "Shootout", "Mini UTH": "MiniUth", "I Luv Suits": "IluvSuits", "Kirby": "Kirby", "Pai Gow": "PaiGow", "High or Low": "HighLow", "3 Shot Poker": "ThreeShot", "Breakout Blackjack": "Breakout", "Short Deck UTH": "Holdem",
         "Double Zero Roulette": "Roulette", "Lightning Roulette": "Roulette", "Double Ball Roulette": "Roulette",
         "Keno": "Keno", "Money Wheel": "Wheel", "Sic Bo": "SicBo", "Plinko": "Plinko", "Mines": "Mines" };
       function tableOf(game) {
@@ -687,7 +687,7 @@
       "bm-punto": "Punto Banco", "bm-dragontiger": "Dragon Tiger",
       "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "bjm-doubledown": "Double Down Madness", "bjm-breakout": "Breakout Blackjack",
       "pk-uth": "Ultimate Texas Hold'em", "pk-djwild": "DJ Wild", "pk-shootout": "Shootout",
-      "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-kirby": "Kirby", "pk-paigow": "Pai Gow", "pk-threeshot": "3 Shot Poker",
+      "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-kirby": "Kirby", "pk-paigow": "Pai Gow", "pk-threeshot": "3 Shot Poker", "pk-shortdeck": "Short Deck UTH",
       "rlm-classic": "Double Zero Roulette", "rlm-lightning": "Lightning Roulette", "rlm-doubleball": "Double Ball Roulette",
       "cm-crapless": "Crapless Craps", "cm-destroyer": "Destroyer",
       "om-keno": "Keno", "om-wheel": "Money Wheel", "om-sicbo": "Sic Bo", "om-plinko": "Plinko", "om-mines": "Mines", "om-highlow": "High or Low"

@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.38"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.39"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -814,6 +814,21 @@ sub("""      host.querySelector(".g").textContent = (owed > 0 ? "OWES $" + fmt(o
         "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""", """      host.querySelector(".g").textContent = TT.fun ? "OUT · JUST FOR FUN" : TT.small
         ? (owed > 0 ? "OWES $" + fmt(owed) : TT.markers() ? "MARKER PAID" : "ONE $500 MARKER") + " · GEN POP"
         : (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") + "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""")
+
+# ---- SHORT DECK UTH: the poker tile and its hooks (the engine and the table's deck go in at the end) ----
+sub("""        <span class="pk-txt"><span class="nm">3 SHOT POKER</span><span class="l1">TWO CARDS · THREE SHOTS</span><span class="l2">RAISE OR FOLD · 5 SHOT BONUS</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""", """        <span class="pk-txt"><span class="nm">3 SHOT POKER</span><span class="l1">TWO CARDS · THREE SHOTS</span><span class="l2">RAISE OR FOLD · 5 SHOT BONUS</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>
+      <button class="pk-game" id="pk-shortdeck" style="--c:#90FF3D" aria-label="Short Deck Ultimate Texas Hold'em — play">
+        <img src="data:image/svg+xml;base64,""" + __import__("base64").b64encode((here / "shortdeck-icon.svg").read_bytes()).decode() + """" alt="">
+        <span class="pk-txt"><span class="nm">SHORT DECK UTH</span><span class="l1">36 CARDS · 6 THROUGH ACE</span><span class="l2">FLUSH BEATS A FULL HOUSE</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""")
+sub('{ nm: "POKER",     sub: "8",', '{ nm: "POKER",     sub: "9",')
+sub("  paintMenu();\n  /* ---------- sound",
+    (here / "shortdeck.js").read_text() + "  paintMenu();\n  /* ---------- sound")
 
 # ---- Super Buster: when the side bet wins, the main hand pushes instead of busting ----
 sub("""        else if (dealerBj) { returned = 0; lost = true; }
@@ -2066,6 +2081,30 @@ h = h.replace('"+" + fmt(', '"+" + pillAmt(').replace('"−" + fmt(', '"−" + p
 h = h.replace('" — +" + fmt(net)', '" — +" + pillAmt(net)').replace('" — −" + fmt(-net)', '" — −" + pillAmt(-net)')
 h = h.replace("  function shortAmt(v) {", "  function pillAmt(v) { return v >= 1e6 ? shortAmt(v) : fmt(v); }\n  function shortAmt(v) {", 1)
 print("pills shortened:", _n)
+# Short Deck UTH: a second engine beside UTH's, with short-deck rankings and its own pay tables
+_k = h.index("  var UTH = (function () {"); _e = h.index("\n  })();", _k) + len("\n  })();")
+_sd = h[_k:_e]
+for _a, _b in [("var UTH = (function", "var UTHSD = (function"),
+               ('"Flush","Full House","Four of a Kind"', '"Full House","Flush","Four of a Kind"'),
+               ("if (d[0] === 14 && d[1] === 5 && d[4] === 2) return 5;   // the wheel", "if (d[0] === 14 && d[1] === 9 && d[4] === 6) return 9;   // A-6-7-8-9, the short deck's wheel"),
+               ("      if (shape[0] === 3 && shape[1] === 2) return { cat: 6, tie: grouped };\n      if (flush) return { cat: 5, tie: v };",
+                "      if (flush) return { cat: 6, tie: v };                                  // short deck: a flush beats a full house\n      if (shape[0] === 3 && shape[1] === 2) return { cat: 5, tie: grouped };"),
+               ("var BLIND = [[9,500],[8,50],[7,10],[6,5],[5,3],[4,1]];", "var BLIND = [[9,100],[8,50],[7,10],[6,3],[5,1]];                 // a straight pushes"),
+               ("var TRIPS = [[9,200],[8,100],[7,50],[6,20],[5,10],[4,8],[3,4]];", "var TRIPS = [[9,200],[8,100],[7,50],[6,17],[5,5],[4,1],[3,1]];"),
+               ("var BAD_BEAT = [[9,10000],[8,10000],[7,500],[6,50],[5,35],[4,25],[3,9]];", "var BAD_BEAT = [[9,10000],[8,2000],[7,200],[6,35],[5,10],[4,6],[3,4]];")]:
+    assert _sd.count(_a) == 1, _a
+    _sd = _sd.replace(_a, _b)
+h = h[:_e] + "\n" + _sd + h[_e:]
+# the UTH table plays whichever engine and deck it was opened with
+_k = h.index("  var Holdem = (function () {"); _e = h.index("\n  })();", _k)
+_m = h[_k:_e].replace("UTH.", "E.")
+for _a, _b in [("  var Holdem = (function () {", "  var Holdem = (function () {\n    var E = UTH, SHORTD = false;\n    /** One deck; the short deck takes out the 2s through 5s. */\n    function deckFor() { var s = buildShoe(DECKS); return SHORTD ? s.filter(function (c) { return [\"2\", \"3\", \"4\", \"5\"].indexOf(c.rank) < 0; }) : s; }"),
+               ("if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);", "if (shoe.length < RESHUFFLE_AT) shoe = deckFor();"),
+               ('renderLabel("uth-dealer-label", "DEALER",', 'renderLabel("uth-dealer-label", SHORTD ? "DEALER · SHORT DECK" : "DEALER",'),
+               ("    function enter() {\n      reset();", "    function enter(v) {\n      var sd = v === \"short\";\n      if (sd !== SHORTD) { SHORTD = sd; E = sd ? UTHSD : UTH; shoe = deckFor(); }\n      reset();")]:
+    assert _m.count(_a) == 1, _a
+    _m = _m.replace(_a, _b)
+h = h[:_k] + _m + h[_e:]
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
