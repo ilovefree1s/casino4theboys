@@ -1,4 +1,4 @@
-# Small Stack Week
+# Gen Pop Week (built as "Small Stack")
 
 Runs Sunday 2026-12-06 to Saturday 2026-12-12. Built in v2.37 (game) and supabase/part23/a.sql (server).
 

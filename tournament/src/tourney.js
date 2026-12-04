@@ -255,7 +255,7 @@
       try { var nd = new Date((frame && frame.week) + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nextWk = nd.toISOString().slice(0, 10); } catch (e) {}
       $("tt-over-big").textContent = "THE WEEK IS OVER";
       $("tt-over-sub").textContent = isSmall(nextWk)
-        ? "Midnight Saturday. The board is final. Next up is Small Stack Week: $1,000 for every game, and it has to last all week."
+        ? "Midnight Saturday. The board is final. Next up is Gen Pop Week: $1,000 for every game, and it has to last all week."
         : isPoints(nextWk)
         ? "Midnight Saturday. The board is final. Next up is a points week: every game starts at $10,000."
         : "Midnight Saturday. The board is final and a new week starts at $5,000.";
@@ -646,6 +646,11 @@
       var seenRules = "ftt.rules" + (isPoints(b.week) ? "3." : b.daily ? "2." : ".") + b.week;
       // (not in a points week: the spray-can intro and the tips do that job now)
       if (!store.getStr(seenRules, "")) { store.setStr(seenRules, "1"); if (!isPoints(b.week)) showRules(b); }
+      else if (b.status === "live" && !$("tt-rules").classList.contains("on")) {
+        // next week is Gen Pop Week: say so once, the first time the app is opened before it starts
+        var nx = ""; try { var nd = new Date(b.week + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nx = nd.toISOString().slice(0, 10); } catch (e) {}
+        if (isSmall(nx) && !store.getStr("ftt.nextnote." + nx, "")) { store.setStr("ftt.nextnote." + nx, "1"); showNext(nx); }
+      }
       var you = b.me, rank = 0;
       if (!b.final) b.rows.forEach(function (r, i) { if (me && r.name.toLowerCase() === me.toLowerCase()) rank = i + 1; });
       if (!me) return laneSay("ENDS IN " + left(b.ends_at), "JOIN", true);
@@ -1171,7 +1176,17 @@
 
     // ---- the rules ----
     var RULES_DAILY = null;
+    /** A heads-up about next week's rules, on the same sheet. */
+    function showNext(nx) {
+      setRules({ week: nx });
+      $("tt-rules-head").textContent = "GEN POP WEEK";
+      $("tt-rules-sub").textContent = "NEXT WEEK · STARTS SUNDAY 12:00 AM EASTERN";
+      $("tt-rules-ok").textContent = "GOT IT";
+      $("tt-rules").classList.add("on");
+      $("tt-rules").scrollTop = 0;
+    }
     function showRules(b) {
+      $("tt-rules-ok").textContent = "LET'S GO";
       b = setRules(b);
       $("tt-rules-head").textContent = b && b.status === "live"
         ? "WEEK " + b.week_no + " · IT'S ON" : "THE TOURNAMENT";
@@ -1184,7 +1199,7 @@
       var ol = document.querySelector("#tt-rules .tt-rlist");
       if (ol && RULES_DAILY === null) RULES_DAILY = { list: ol.innerHTML, sub: $("tt-rules-sub").textContent };
       if (ol && b && isSmall(b.week)) {
-        $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · SMALL STACK WEEK";
+        $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · GEN POP WEEK";
         ol.innerHTML =
           "<li><b>$1,000, and it has to last all week.</b> One wallet for every game. It does NOT reset at midnight.</li>" +
           "<li><b>Play any game you want,</b> and make your money however you like.</li>" +

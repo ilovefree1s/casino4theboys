@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.37"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.38"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -747,7 +747,7 @@ sub("""      $("lb-roomname").textContent = r.name.toUpperCase();
       $("lb-roomlimits").textContent = roomSign(r) + " · " + roomSideSign(r);
       $("lb-takemarker").textContent = "+" + fmt(MARKER_AMOUNT);
       if (TT.on && TT.small && this.getBankroll() < 5000) {
-        $("lb-roomname").textContent = "SMALL STACK";
+        $("lb-roomname").textContent = "GEN POP";
         $("lb-roomlimits").textContent = "$5 – $250 · SIDE $25";
       }""")
 # the $5 chip: red and white
@@ -812,7 +812,7 @@ h = h.replace('"MARKER +5,000"', '"MARKER +" + fmt(MARKER_AMOUNT)')
 # the lobby's money line: playing for fun says so
 sub("""      host.querySelector(".g").textContent = (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") +
         "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""", """      host.querySelector(".g").textContent = TT.fun ? "OUT · JUST FOR FUN" : TT.small
-        ? (owed > 0 ? "OWES $" + fmt(owed) : TT.markers() ? "MARKER PAID" : "ONE $500 MARKER") + " · SMALL STACK"
+        ? (owed > 0 ? "OWES $" + fmt(owed) : TT.markers() ? "MARKER PAID" : "ONE $500 MARKER") + " · GEN POP"
         : (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") + "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""")
 
 # ---- Super Buster: when the side bet wins, the main hand pushes instead of busting ----
