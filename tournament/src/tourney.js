@@ -220,6 +220,7 @@
         // at a table, the table's own stack takes it (so the next hand can't put it back)
         if (!(typeof Seat !== "undefined" && Seat.credit && Seat.credit(-loss))) Shell.setBankroll(left);
       } finally { TT.quiet = false; }
+      if (board && board.me && board.me.bled != null) { board.me.bled = +board.me.bled + loss; paintBled(); }   // the server's own count replaces this at the next refresh
       bleedNote(loss, rate);
       if (typeof BleedFX !== "undefined") BleedFX.drip();
       if (!quiet) TT.changed(true);
@@ -634,6 +635,14 @@
       // one plain line: the tidy card's pieces step aside
       $("tt-line").hidden = false; $("tt-tag").hidden = false;
       ["tt-place", "tt-hots", "tt-stats", "tt-lane-days"].forEach(function (id) { $(id).hidden = true; });
+      paintBled();
+    }
+    /** Bleed Week: on the right of the tournament box, everything your chips have bled so far. */
+    function paintBled() {
+      var el = $("tt-bled"); if (!el) return;
+      var y = board && board.me, on = !!(board && isBleed(board.week) && y && !y.fresh && y.bled != null);
+      el.hidden = !on;
+      if (on) el.querySelector("b").textContent = "$" + fmt(Math.max(0, Math.round(+y.bled || 0)));
     }
     /** One cell per day of the week with the face of whoever won it (an empty ring if nobody has yet); the board leads with last week's champ. */
     function dayStrip(host, b, withChamp) {

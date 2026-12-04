@@ -5102,6 +5102,11 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   html.bw .mm-lane.tourney #tt-play { background: #C8102E !important; color: #FFF1F2 !important; border-color: #FF4A5C !important; box-shadow: 0 0 18px rgba(224,20,43,.5) !important; }
   html.bw .mm-lane.tourney #tt-boardbtn { color: #FF6B7A !important; border-color: rgba(224,20,43,.7) !important; }
   html.bw .mm-lane.tourney .tag, html.bw .mm-lane.tourney .tt-line { color: #FFB3BB !important; border-color: rgba(224,20,43,.55) !important; }
+  /* what you've bled so far, on the right of the box */
+  .tt-bled { display: none; }
+  html.bw .mm-lane.tourney .tt-bled:not([hidden]) { display: flex; flex-direction: column; align-items: flex-end; position: absolute; right: 18px; top: 74px; z-index: 2; pointer-events: none; }
+  html.bw .tt-bled i { font: 800 8px/1 var(--mono, monospace); font-style: normal; letter-spacing: .18em; color: #FFB3BB; opacity: .8; }
+  html.bw .tt-bled b { margin-top: 4px; font: 900 20px/1 system-ui, sans-serif; color: #FF2A3D; text-shadow: 0 0 10px rgba(224,20,43,.5); }
   /* the board: the same blood */
   html.bw #tt-board { background: radial-gradient(120% 60% at 50% 0%, #3A0209 0%, #120103 55%, #060001 100%) !important; }
   html.bw #tt-board::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 46px; pointer-events: none; z-index: 0;
@@ -5161,7 +5166,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.50</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.51</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -5171,6 +5176,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         <div class="mm-hdr"><span class="nm">TOURNAMENT</span><span class="tag" id="tt-tag">THIS WEEK</span><span class="tt-place" id="tt-place" hidden><b id="tt-place-n"></b><i>PLACE</i></span></div>
         <div class="tt-hots" id="tt-hots" hidden></div>
         <div class="tt-line" id="tt-line">CONNECTING…</div>
+        <div class="tt-bled" id="tt-bled" hidden><i>BLED OUT</i><b></b></div>
         <div class="tt-stats" id="tt-stats" hidden>
           <div class="l"><span class="dy"><i>DAY</i><b id="tt-st-day"></b></span><span class="td"><i id="tt-st-k"></i><b id="tt-st-v"></b></span></div>
           <div class="bx"><i id="tt-st-bk"></i><b id="tt-st-bv"></b></div>
@@ -14948,6 +14954,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         // at a table, the table's own stack takes it (so the next hand can't put it back)
         if (!(typeof Seat !== "undefined" && Seat.credit && Seat.credit(-loss))) Shell.setBankroll(left);
       } finally { TT.quiet = false; }
+      if (board && board.me && board.me.bled != null) { board.me.bled = +board.me.bled + loss; paintBled(); }   // the server's own count replaces this at the next refresh
       bleedNote(loss, rate);
       if (typeof BleedFX !== "undefined") BleedFX.drip();
       if (!quiet) TT.changed(true);
@@ -15362,6 +15369,14 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       // one plain line: the tidy card's pieces step aside
       $("tt-line").hidden = false; $("tt-tag").hidden = false;
       ["tt-place", "tt-hots", "tt-stats", "tt-lane-days"].forEach(function (id) { $(id).hidden = true; });
+      paintBled();
+    }
+    /** Bleed Week: on the right of the tournament box, everything your chips have bled so far. */
+    function paintBled() {
+      var el = $("tt-bled"); if (!el) return;
+      var y = board && board.me, on = !!(board && isBleed(board.week) && y && !y.fresh && y.bled != null);
+      el.hidden = !on;
+      if (on) el.querySelector("b").textContent = "$" + fmt(Math.max(0, Math.round(+y.bled || 0)));
     }
     /** One cell per day of the week with the face of whoever won it (an empty ring if nobody has yet); the board leads with last week's champ. */
     function dayStrip(host, b, withChamp) {

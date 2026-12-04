@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.50"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.51"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -52,6 +52,7 @@ sub("      <!-- the run -->\n",
         <div class="mm-hdr"><span class="nm">TOURNAMENT</span><span class="tag" id="tt-tag">THIS WEEK</span><span class="tt-place" id="tt-place" hidden><b id="tt-place-n"></b><i>PLACE</i></span></div>
         <div class="tt-hots" id="tt-hots" hidden></div>
         <div class="tt-line" id="tt-line">CONNECTING…</div>
+        <div class="tt-bled" id="tt-bled" hidden><i>BLED OUT</i><b></b></div>
         <div class="tt-stats" id="tt-stats" hidden>
           <div class="l"><span class="dy"><i>DAY</i><b id="tt-st-day"></b></span><span class="td"><i id="tt-st-k"></i><b id="tt-st-v"></b></span></div>
           <div class="bx"><i id="tt-st-bk"></i><b id="tt-st-bv"></b></div>
