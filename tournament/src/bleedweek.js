@@ -134,3 +134,14 @@
     function theme(on) { document.documentElement.classList.toggle("bw", !!on); }
     return { theme: theme, drip: drip, intro: intro, heartbeat: heartbeat };
   })();
+  // #bleed on the end of the address plays the Bleed Week opening any time (sound needs a tap first on a phone)
+  if (/(^|[#&])bleed\b/.test(location.hash)) {
+    addEventListener("load", function () {
+      var tip = document.createElement("div");
+      tip.textContent = "TAP TO PLAY THE BLEED WEEK INTRO";
+      tip.style.cssText = "position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;" +
+        "background:rgba(0,0,0,.88);color:#FF2A3D;font:800 15px system-ui,sans-serif;letter-spacing:.14em";
+      tip.onclick = function () { tip.remove(); BleedFX.intro(); };
+      document.body.appendChild(tip);
+    });
+  }

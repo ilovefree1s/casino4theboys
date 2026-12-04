@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.46"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.47"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -1602,10 +1602,12 @@ _boys = "data:image/webp;base64," + _b64.b64encode((here / "cardbacks" / "back_b
 # the 4 The Boys back is the default; the old back stays as ORIGINAL
 _graf = "data:image/webp;base64," + _b64.b64encode((here / "cardbacks" / "back_graffiti.webp").read_bytes()).decode()
 # the graffiti back is everyone's default now
-CARDBACKS = [("graffiti", "GRAFFITI", _graf), ("classic", "4 THE BOYS", _boys), ("original", "ORIGINAL", _classic)] + [
+_blood = "data:image/webp;base64," + _b64.b64encode((here / "cardbacks" / "back_blood.webp").read_bytes()).decode()
+# the blood back is everyone's default now (v2.47)
+CARDBACKS = [("blood", "BLOOD", _blood), ("graffiti", "GRAFFITI", _graf), ("classic", "4 THE BOYS", _boys), ("original", "ORIGINAL", _classic)] + [
     (k, n, "data:image/webp;base64," + _b64.b64encode((here / "cardbacks" / f"back_{k}.webp").read_bytes()).decode())
     for k, n in [("dragon", "DRAGON"), ("neon", "NEON"), ("crown", "CROWN TAG")]]
-_cbcss = f'  html:not([data-cb]) .card .back {{ background-image: url("{_graf}"); }}\n'
+_cbcss = f'  html:not([data-cb]) .card .back {{ background-image: url("{_blood}"); }}\n'
 _cbcss += "".join(f'  html[data-cb="{k}"] .card .back {{ background-image: url("{u}"); }}\n' for k, n, u in CARDBACKS)
 _cbcss += "".join(f'  .cb-opt[data-cb="{k}"] i {{ background-image: url("{u}"); }}\n' for k, n, u in CARDBACKS)
 _cbcss += """  .cb-box { width: 100%; max-width: 380px; margin-top: 14px; }
@@ -1627,11 +1629,13 @@ sub("</body>", """<script>
 (function () {
   var KEY = "ftb.cardback", root = document.documentElement;
   // once: everyone starts on the graffiti back (they can still pick another after)
-  try { if (!localStorage.getItem("ftb.cb.graffiti")) { localStorage.setItem("ftb.cb.graffiti", "1"); localStorage.setItem(KEY, "graffiti"); } } catch (e) {}
+  try { if (!localStorage.getItem("ftb.cb.graffiti")) { localStorage.setItem("ftb.cb.graffiti", "1"); } } catch (e) {}
+  // once more: everyone moves to the blood back (they can still pick another after)
+  try { if (!localStorage.getItem("ftb.cb.blood")) { localStorage.setItem("ftb.cb.blood", "1"); localStorage.setItem(KEY, "blood"); } } catch (e) {}
   function get() {
-    var k = "graffiti";
-    try { k = localStorage.getItem(KEY) || "graffiti"; } catch (e) {}
-    return document.querySelector('.cb-opt[data-cb="' + k + '"]') ? k : "graffiti";   // a back that's been taken out goes back to the default
+    var k = "blood";
+    try { k = localStorage.getItem(KEY) || "blood"; } catch (e) {}
+    return document.querySelector('.cb-opt[data-cb="' + k + '"]') ? k : "blood";   // a back that's been taken out goes back to the default
   }
   function apply(k) {
     root.setAttribute("data-cb", k);
