@@ -5108,7 +5108,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.40</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.41</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -12269,7 +12269,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     };
   })();
   /* ---------- SHORT DECK UTH: the Ultimate Texas Hold'em table, dealt from 36 cards (6 through A) ----------
-   * A flush beats a full house; A-6-7-8-9 is the low straight; a straight still beats trips.
+   * A flush beats a full house; the ace only plays high (no A-6-7-8-9); a straight still beats trips.
    * The pay tables are tuned so the edge matches this app's regular UTH (simulated, near-optimal play):
    *   main game within ~1% of regular, Trips to the hundredth, Bad Beat within ~0.2%.
    * Campaign, Play Testing and the tournament, always. */
@@ -17234,7 +17234,6 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var d = desc.filter(function (v, i) { return desc.indexOf(v) === i; });
       if (d.length !== 5) return 0;
       if (d[0] - d[4] === 4) return d[0];
-      if (d[0] === 14 && d[1] === 9 && d[4] === 6) return 9;   // A-6-7-8-9, the short deck's wheel
       return 0;
     }
     /** Scores exactly five cards: {cat, tie[]}. */

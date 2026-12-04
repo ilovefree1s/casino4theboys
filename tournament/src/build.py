@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.40"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.41"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2086,7 +2086,7 @@ _k = h.index("  var UTH = (function () {"); _e = h.index("\n  })();", _k) + len(
 _sd = h[_k:_e]
 for _a, _b in [("var UTH = (function", "var UTHSD = (function"),
                ('"Flush","Full House","Four of a Kind"', '"Full House","Flush","Four of a Kind"'),
-               ("if (d[0] === 14 && d[1] === 5 && d[4] === 2) return 5;   // the wheel", "if (d[0] === 14 && d[1] === 9 && d[4] === 6) return 9;   // A-6-7-8-9, the short deck's wheel"),
+               ("      if (d[0] === 14 && d[1] === 5 && d[4] === 2) return 5;   // the wheel\n", ""),   # the ace plays high only: no A-6-7-8-9
                ("      if (shape[0] === 3 && shape[1] === 2) return { cat: 6, tie: grouped };\n      if (flush) return { cat: 5, tie: v };",
                 "      if (flush) return { cat: 6, tie: v };                                  // short deck: a flush beats a full house\n      if (shape[0] === 3 && shape[1] === 2) return { cat: 5, tie: grouped };"),
                ("var BLIND = [[9,500],[8,50],[7,10],[6,5],[5,3],[4,1]];", "var BLIND = [[9,100],[8,50],[7,10],[6,3],[5,1]];                 // a straight pushes"),
