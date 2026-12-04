@@ -178,7 +178,7 @@
        The server works out the same bleed for anyone who isn't here; this phone takes it as each hour turns over. */
     var HOUR = 3600000;
     function hourNow() { return Math.floor(now() / HOUR); }
-    function bleedRate(t, lp) { return ((frame && +frame.bleed) || 0.01) + ((frame && +frame.bleed_grow) || 0.001) * Math.max(0, (t - 1) - lp); }
+    function bleedRate(t, lp) { var r = (frame && +frame.bleed) || 0.01; return Math.min(Math.max(r, 0.02), r + ((frame && +frame.bleed_grow) || 0.001) * Math.max(0, (t - 1) - lp)); }   // tops out at 2%
     /** What the next bleed costs and when, for the money line. */
     TT.bleedInfo = function () {
       if (!TT.on || !TT.bleed || TT.fun || TT.closed || TT.isOut()) return null;
@@ -1279,8 +1279,8 @@
         ol.innerHTML =
           "<li><b>$5,000, one wallet for every game,</b> and it has to last all week. No markers.</li>" +
           "<li><b>Every hour on the hour, your chips bleed 1%</b> of whatever you're holding, day and night, even with the app closed.</li>" +
-          "<li><b>Don't play, and it bleeds faster:</b> 0.1% more for every hour in a row without a hand (1.1%, 1.2%, …). Play any hand and it's back to 1%.</li>" +
-          "<li><b>The bleed starts Sunday at midnight for everyone.</b> Join late and you start with what $5,000 has bled down to by then.</li>" +
+          "<li><b>Don't play, and it bleeds faster:</b> 0.1% more for every hour in a row without a hand (1.1%, 1.2%, …), up to 2% at most. Play any hand and it's back to 1%.</li>" +
+          "<li><b>Your bleed starts the first time you log in,</b> or Monday at midnight (24 hours in), whichever comes first. Join after that and you start with what $5,000 has bled down to since Monday midnight.</li>" +
           "<li><b>Your money line shows the next bleed</b> and what it'll cost.</li>" +
           "<li><b>Go broke and you're out.</b> You can rebuy $5,000 and keep playing for fun, but you can't win.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";

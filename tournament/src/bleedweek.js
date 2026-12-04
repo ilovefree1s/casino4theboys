@@ -36,7 +36,7 @@
       function letters(w) { return w.split("").map(function (ch) { return '<span style="--i:' + (k++) + '">' + ch + "</span>"; }).join(""); }
       ov.innerHTML = '<canvas class="wall"></canvas><canvas class="art"></canvas><canvas class="spat"></canvas>' +
         '<div class="t"><div>' + letters(t1) + "</div><div>" + letters(t2) + "</div></div>" +
-        '<div class="end"><div class="s">$5,000 · ONE WALLET · NO MARKERS<br>EVERY HOUR IT BLEEDS 1%<br>STOP PLAYING AND IT BLEEDS FASTER</div>' +
+        '<div class="end"><div class="s">$5,000 · ONE WALLET · NO MARKERS<br>EVERY HOUR IT BLEEDS 1%<br>STOP PLAYING AND IT BLEEDS FASTER<br>UP TO 2% AN HOUR</div>' +
         '<button type="button" class="go">ENTER</button></div><button type="button" class="skip">SKIP ›</button>';
       document.body.appendChild(ov);
       var closed = false, cv = ov.querySelectorAll("canvas");
@@ -76,31 +76,58 @@
       function edge(x, t) {
         return -50 + (box.y1 + 80) * ease(t) + Math.sin(x / 41 + ph[0]) * 14 + Math.sin(x / 17 + ph[1]) * 6 + Math.sin(x / 97 + ph[2]) * 20;
       }
+      // one drip: flares out of the sheet, narrows a little as it runs, and ends in a round bead
+      function drop(g, d, t, e) {
+        var grow = Math.max(0, (e - d.at) / (1 - d.at)), l = d.len * (grow < 1 ? grow * grow : 1 + (t - RUN) / 9000);
+        if (l < 3) return;
+        var x = d.x, y = edge(x, t), w = d.w, wb = Math.sin(d.x) * 2.2, r = w * 0.62;
+        g.moveTo(x - w * 1.3, y - 10);
+        g.quadraticCurveTo(x - w * 0.5, y - 1, x - w * 0.5, y + Math.min(l, w * 1.6));
+        g.quadraticCurveTo(x - w * 0.42 + wb, y + l * 0.55, x - w * 0.4, y + l);
+        g.arc(x, y + l, Math.max(r, w * 0.4), Math.PI, 0, true);
+        g.quadraticCurveTo(x + w * 0.42 + wb, y + l * 0.55, x + w * 0.5, y + Math.min(l, w * 1.6));
+        g.quadraticCurveTo(x + w * 0.5, y - 1, x + w * 1.3, y - 10);
+        g.closePath();
+      }
       function shape(g, t) {
         g.beginPath(); g.moveTo(0, -10);
         for (var x = 0; x <= W + 4; x += 4) g.lineTo(x, edge(x, t));
         g.lineTo(W, -10); g.closePath();
-        var e = Math.max(0, Math.min(1, t / RUN));
-        dr.forEach(function (d) {
-          var grow = Math.max(0, (e - d.at) / (1 - d.at)), l = d.len * (grow < 1 ? grow * grow : 1 + (t - RUN) / 9000), y = edge(d.x, t) - 6;
-          if (l < 2) return;
-          g.moveTo(d.x - d.w / 2, y); g.lineTo(d.x + d.w / 2, y); g.lineTo(d.x + d.w / 2, y + l); g.arc(d.x, y + l, d.w / 2 + 1.2, 0, Math.PI); g.closePath();
-        });
       }
+      function drops(g, t) {
+        var e = Math.max(0, Math.min(1, t / RUN));
+        dr.forEach(function (d) { g.beginPath(); drop(g, d, t, e); g.fill(); });
+      }
+      var mask = document.createElement("canvas"); mask.width = W * R; mask.height = H * R;
+      var mk = mask.getContext("2d"); mk.setTransform(R, 0, 0, R, 0, 0);
       function frame(now) {
         var t = now - T0;
         wall.clearRect(0, 0, W, H); art.clearRect(0, 0, W, H);
         var fade = Math.max(0, Math.min(1, (t - RUN + 400) / 1800));
-        wall.save(); shape(wall, t);
         var g = wall.createLinearGradient(0, 0, 0, box.y1 + 200);
         g.addColorStop(0, "rgba(60,2,9," + (0.9 - fade * 0.8) + ")"); g.addColorStop(1, "rgba(140,6,20," + (0.8 - fade * 0.72) + ")");
-        wall.fillStyle = g; wall.fill(); wall.restore();
-        // a wet rim along the front
-        wall.beginPath(); for (var x = 0; x <= W + 4; x += 4) { var yy = edge(x, t); if (x) wall.lineTo(x, yy); else wall.moveTo(x, yy); }
-        wall.strokeStyle = "rgba(215,18,38," + (0.9 - fade * 0.85) + ")"; wall.lineWidth = 2.5; wall.stroke();
-        art.save(); shape(art, t);
-        if (haveLogo) { art.clip(); art.drawImage(logo, 0, 0, W, H); }
-        art.restore();
+        // the sheet and its drips as one shape, so nothing overlaps and nothing cuts holes: drawn solid into a mask first
+        mk.clearRect(0, 0, W, H); mk.fillStyle = "#000"; shape(mk, t); mk.fill(); drops(mk, t);
+        // the blood, cut to that shape, with a wet shine down each drip and on its bead
+        wall.save();
+        wall.fillStyle = g; wall.fillRect(0, 0, W, H);
+        wall.globalCompositeOperation = "destination-in"; wall.drawImage(mask, 0, 0, W, H);
+        wall.globalCompositeOperation = "source-atop";
+        var e = Math.max(0, Math.min(1, t / RUN)), sh = 0.55 - fade * 0.45;
+        dr.forEach(function (d) {
+          var grow = Math.max(0, (e - d.at) / (1 - d.at)), l = d.len * (grow < 1 ? grow * grow : 1 + (t - RUN) / 9000);
+          if (l < 10) return;
+          var y = edge(d.x, t);
+          wall.strokeStyle = "rgba(235,60,75," + sh * 0.6 + ")"; wall.lineWidth = Math.max(1, d.w * 0.18); wall.lineCap = "round";
+          wall.beginPath(); wall.moveTo(d.x - d.w * 0.22, y + d.w * 1.6); wall.lineTo(d.x - d.w * 0.2, y + l - d.w * 0.3); wall.stroke();
+          wall.fillStyle = "rgba(255,110,120," + sh + ")";
+          wall.beginPath(); wall.arc(d.x - d.w * 0.18, y + l - d.w * 0.05, Math.max(0.8, d.w * 0.16), 0, 7); wall.fill();
+        });
+        wall.restore();
+        if (haveLogo) {
+          art.save(); art.drawImage(logo, 0, 0, W, H);
+          art.globalCompositeOperation = "destination-in"; art.drawImage(mask, 0, 0, W, H); art.restore();
+        }
         if (t < RUN + 6000 && !closed) raf = requestAnimationFrame(frame);
       }
       raf = requestAnimationFrame(frame);
