@@ -5,14 +5,18 @@
      or 3x the ante. Then your five cards are paid off the table below, every
      bet the same: Jacks or better wins, a pair of 6s through 10s pushes, less
      loses. There is no dealer hand to beat.
-     Standard pay table (Wizard of Odds): 4.91% house edge.
+     Standard pay table (Wizard of Odds): 4.91% house edge. The 3 Card Bonus side bet pays off the
+     three board cards alone, fold or not: 40/30/6/3/1 (7.28%).
      Campaign, Play Testing and the tournament.
      ============================================================ */
   var MSE = (function () {
-    var PAYS = [{ key: "royal", name: "ROYAL FLUSH", pays: 500 }, { key: "sf", name: "STRAIGHT FLUSH", pays: 100 }, { key: "quads", name: "4 OF A KIND", pays: 40 },
-                { key: "full", name: "FULL HOUSE", pays: 10 }, { key: "flush", name: "FLUSH", pays: 6 }, { key: "straight", name: "STRAIGHT", pays: 4 },
-                { key: "trips", name: "3 OF A KIND", pays: 3 }, { key: "two", name: "TWO PAIR", pays: 2 }, { key: "jacks", name: "JACKS OR BETTER", pays: 1 },
-                { key: "mid", name: "6s TO 10s", pays: 0 }];
+    var PAYS = [{ key: "royal", name: "ROYAL FLUSH", sh: "ROYAL", pays: 500 }, { key: "sf", name: "STRAIGHT FLUSH", sh: "STR FLUSH", pays: 100 }, { key: "quads", name: "4 OF A KIND", sh: "4 OF A KIND", pays: 40 },
+                { key: "full", name: "FULL HOUSE", sh: "FULL HOUSE", pays: 10 }, { key: "flush", name: "FLUSH", sh: "FLUSH", pays: 6 }, { key: "straight", name: "STRAIGHT", sh: "STRAIGHT", pays: 4 },
+                { key: "trips", name: "3 OF A KIND", sh: "3 OF A KIND", pays: 3 }, { key: "two", name: "TWO PAIR", sh: "TWO PAIR", pays: 2 }, { key: "jacks", name: "JACKS OR BETTER", sh: "JACKS+", pays: 1 },
+                { key: "mid", name: "6s TO 10s", sh: "6s – 10s", pays: 0 }];
+    // the 3 Card Bonus: the three board cards alone (the most common table: 7.28%)
+    var BONUS = [{ key: "sf", name: "STR FLUSH", pays: 40 }, { key: "trips", name: "3 OF A KIND", pays: 30 }, { key: "straight", name: "STRAIGHT", pays: 6 },
+                 { key: "flush", name: "FLUSH", pays: 3 }, { key: "pair", name: "PAIR", pays: 1 }];
     function v(c) { return c.rank === "A" ? 14 : c.rank === "K" ? 13 : c.rank === "Q" ? 12 : c.rank === "J" ? 11 : parseInt(c.rank, 10); }
     function find(k) { for (var i = 0; i < PAYS.length; i++) if (PAYS[i].key === k) return PAYS[i]; return null; }
     /** What five cards make on the pay table, or null (a loser). The ace plays high or low in a straight. */
@@ -33,7 +37,16 @@
       if (n[0] === 2) { for (var k in cnt) if (cnt[k] === 2) return find(+k >= 11 ? "jacks" : +k >= 6 ? "mid" : "x"); }
       return null;
     }
-    return { PAYS: PAYS, hand: hand };
+    /** The three board cards on the 3 Card Bonus table, or null. A-2-3 is a straight. */
+    function bonus(cs) {
+      var vs = cs.map(v).sort(function (a, b) { return a - b; });
+      var fl = cs[0].suit === cs[1].suit && cs[1].suit === cs[2].suit;
+      var st = vs[0] !== vs[1] && vs[1] !== vs[2] && (vs[2] - vs[0] === 2 || (vs[2] === 14 && vs[0] === 2 && vs[1] === 3));
+      var k = st && fl ? "sf" : vs[0] === vs[2] ? "trips" : st ? "straight" : fl ? "flush" : (vs[0] === vs[1] || vs[1] === vs[2]) ? "pair" : null;
+      for (var i = 0; k && i < BONUS.length; i++) if (BONUS[i].key === k) return BONUS[i];
+      return null;
+    }
+    return { PAYS: PAYS, BONUS: BONUS, hand: hand, bonus: bonus };
   })();
   window.MSE = MSE;
 
@@ -42,14 +55,15 @@
     var bankroll = FREEPLAY.buyIn, selectedChip = 25;
     // betting | dealing | decide | flip | result
     var phase = "betting";
-    var ante = 0, lastAnte = 0, st = [0, 0, 0], street = 0, folded = false;
+    var ante = 0, lastAnte = 0, side = 0, lastSide = 0, st = [0, 0, 0], street = 0, folded = false, bHit = null, bNet = 0;
     var hole = [], board = [], shown = 0, made = null, net = 0;
     var timers = [];
     var NAMES = ["3RD", "4TH", "5TH"];
     function t(ms, fn) { timers.push(setTimeout(fn, ms)); }
     function clearTimers() { timers.forEach(clearTimeout); timers = []; }
     function staked() { return ante + st[0] + st[1] + st[2]; }
-    function atRisk() { return phase === "betting" || phase === "result" ? 0 : staked(); }
+    function total() { return ante + side; }
+    function atRisk() { return phase === "betting" || phase === "result" ? 0 : (folded ? 0 : staked()) + side; }
     function syncWallet() {
       if (Shell.mode !== "campaign") return;
       Shell.setBankroll(bankroll);
@@ -68,7 +82,7 @@
       $("ms-risk").textContent = fmt(atRisk());
       if (window.purseWin) {
         var purse = document.querySelector("#screen-mstud .purse");
-        if (phase === "result") purseWin.net(purse, net, true);
+        if (phase === "result") purseWin.net(purse, net + bNet, true);
         else purseWin.clear(purse);
       }
     }
@@ -104,18 +118,19 @@
       b.setAttribute("data-spot", id.replace("ms-spot-", ""));
       b.innerHTML = '<span class="ring">' + (val > 0 ? '<span class="placed">' + chipHtml(val, 42) + "</span>" : '<span class="empty">' + (cls.indexOf("raise") >= 0 ? "1-3X" : "TAP") + "</span>") +
         '</span><span class="cap">' + cap + "</span>" + (pl || "");
-      if (tap) b.addEventListener("click", function () { place(); });
+      if (tap) b.addEventListener("click", function () { place(b.getAttribute("data-spot")); });
       host.appendChild(b);
     }
     function renderSpots() {
       var open = phase === "betting";
       spot("ms-spot-ante", "ante", "ANTE", ante, open, pill(outcome(ante), ante));
+      spot("ms-spot-bonus", "bonus", "3 CARD", side, open, pill(bNet, side));
       for (var i = 0; i < 3; i++)
         spot("ms-spot-s" + (i + 3), "raise" + (st[i] > 0 ? " on" : ""), NAMES[i], st[i], false, st[i] > 0 ? pill(outcome(st[i]), st[i]) : "");
-      if (open) chipDrag($("screen-mstud"), { map: { '.ms-spot[data-spot="ante"]': "ante" },
+      if (open) chipDrag($("screen-mstud"), { map: { '.ms-spot[data-spot="ante"]': "ante", '.ms-spot[data-spot="bonus"]': "bonus" },
         live: function () { return phase === "betting"; }, chip: function () { return selectedChip; },
-        get: function () { return ante; }, set: function (k, x) { ante = x; },
-        add: function (k, x) { var q = selectedChip; selectedChip = x; try { place(); } finally { selectedChip = q; } },
+        get: function (k) { return k === "bonus" ? side : ante; }, set: function (k, x) { if (k === "bonus") side = x; else ante = x; },
+        add: function (k, x) { var q = selectedChip; selectedChip = x; try { place(k); } finally { selectedChip = q; } },
         rack: "#ms-rack, #ms-actions", say: setMessage, done: renderAll });
     }
     function renderRack() {
@@ -144,8 +159,8 @@
     function renderActions() {
       var a = $("ms-actions"); a.innerHTML = "";
       if (phase === "betting") {
-        a.appendChild(actionBtn("CLEAR", DIM, clearBets, ante <= 0));
-        a.appendChild(actionBtn(ante > 0 ? "DEAL · $" + fmt(ante) : "DEAL", GOLD, deal, ante <= 0 || ante > bankroll));
+        a.appendChild(actionBtn("CLEAR", DIM, clearBets, total() <= 0));
+        a.appendChild(actionBtn(ante > 0 ? "DEAL · $" + fmt(total()) : "DEAL", GOLD, deal, ante <= 0 || total() > bankroll));
       } else if (phase === "decide") {
         a.appendChild(actionBtn("FOLD", DIM, fold));
         [1, 2, 3].forEach(function (m) {
@@ -158,14 +173,22 @@
     (function () {
       MSE.PAYS.forEach(function (p) {
         var d = document.createElement("div"); d.setAttribute("data-k", p.key);
-        d.innerHTML = "<span>" + p.name + "</span><b>" + (p.pays ? fmt(p.pays) + " to 1" : "PUSH") + "</b>";
+        d.innerHTML = "<span>" + p.sh + "</span><b>" + (p.pays ? fmt(p.pays) : "PUSH") + "</b>";
         $("ms-pays-rows").appendChild(d);
+      });
+      MSE.BONUS.forEach(function (p) {
+        var d = document.createElement("div"); d.setAttribute("data-k", p.key);
+        d.innerHTML = "<span>" + p.name + "</span><b>" + fmt(p.pays) + "</b>";
+        $("ms-bonus-rows").appendChild(d);
       });
     })();
     function renderPays() {
       var k = phase === "result" && !folded && made ? made.key : null;
       [].forEach.call($("ms-pays-rows").children, function (d) { d.classList.toggle("hit", d.getAttribute("data-k") === k); });
       $("ms-pays").classList.toggle("live", ante > 0);
+      var bk = phase === "result" && side && bHit ? bHit.key : null;
+      [].forEach.call($("ms-bonus-rows").children, function (d) { d.classList.toggle("hit", d.getAttribute("data-k") === bk); });
+      $("ms-bonuspays").classList.toggle("live", side > 0);
     }
     function renderRebuy() {
       $("ms-rebuy").classList.toggle("on", Shell.mode === "testing" && bankroll < 25 && phase === "betting");
@@ -173,29 +196,29 @@
     function renderAll() { renderTop(); renderCards(); renderSpots(); renderRack(); renderActions(); renderPays(); renderRebuy(); }
 
     // ---------- betting ----------
-    function place() {
+    function place(which) {
       if (phase !== "betting") return;
-      var lim = Shell.limits();
-      var want = Math.min(selectedChip, bankroll - ante);
+      var lim = Shell.limits(), isSide = which === "bonus";
+      var want = Math.min(selectedChip, bankroll - total());
       if (want <= 0) { setMessage("That's all your chips"); return; }
-      var ok = allow(lim, want, ante, false);
-      if (ok <= 0) { setMessage(refusal(lim, false)); return; }
-      ante += ok;
-      setMessage("Deal when you're ready · keep $" + fmt(ante * 9) + " to bet 3X every street");
+      var ok = allow(lim, want, isSide ? side : ante, isSide);
+      if (ok <= 0) { setMessage(refusal(lim, isSide)); return; }
+      if (isSide) side += ok; else ante += ok;
+      setMessage(ante > 0 ? "Keep $" + fmt(ante * 9) + " to bet 3X every street" : "Put down an ante too");
       renderAll();
     }
     function clearBets() {
       if (phase !== "betting") return;
-      ante = 0;
+      ante = 0; side = 0;
       setMessage("Place your ante");
       renderAll();
     }
 
     // ---------- the hand ----------
     function deal() {
-      if (phase !== "betting" || ante <= 0 || ante > bankroll) return;
-      bankroll -= ante; syncWallet();
-      lastAnte = ante;
+      if (phase !== "betting" || ante <= 0 || total() > bankroll) return;
+      bankroll -= total(); syncWallet();
+      lastAnte = ante; lastSide = side; bHit = null; bNet = 0;
       var d = buildShoe(1);
       hole = []; board = []; shown = 0; st = [0, 0, 0]; street = 0; folded = false; made = null; net = 0;
       var h = [d.pop(), d.pop()], bo = [d.pop(), d.pop(), d.pop()];
@@ -247,6 +270,10 @@
       else if (made && made.pays > 0) { net = total * made.pays; back = total * (made.pays + 1); }
       else if (made) { net = 0; back = total; }
       else net = -total;
+      if (side) {
+        bHit = MSE.bonus(board);
+        if (bHit) { bNet = side * bHit.pays; back += side * (bHit.pays + 1); } else bNet = -side;
+      }
       if (back > 0) { bankroll += back; syncWallet(); }
       var msg = folded ? "Folded · " + signed(net)
         : made && made.pays > 0 ? made.name + "! " + signed(net)
@@ -254,7 +281,8 @@
         : "No Jacks or better · " + signed(net);
       phase = "result";
       if (Shell.mode === "campaign" && bankroll >= Shell.getGoal()) msg = "🏆 GOAL REACHED!";
-      setMessage(msg, net > 0 ? "win" : net < 0 ? "lose" : "");
+      if (side) msg += " · 3 Card " + (bHit ? bHit.name + " " + signed(bNet) : "missed");
+      setMessage(msg, net + bNet > 0 ? "win" : net + bNet < 0 ? "lose" : "");
       renderAll();
       if (Shell.mode === "campaign" && bankroll >= Shell.getGoal()) Shell.gate(refresh);
     }
@@ -265,20 +293,21 @@
       hole = []; board = []; shown = 0; st = [0, 0, 0]; street = 0; folded = false; made = null; net = 0;
       // the same ante goes back down, as far as the purse and the room allow
       ante = Math.min(allow(Shell.limits(), lastAnte, 0, false), bankroll);
+      side = ante > 0 ? Math.min(allow(Shell.limits(), lastSide, 0, true), bankroll - ante) : 0; bHit = null; bNet = 0;
       setMessage(ante > 0 ? "Same ante — deal, or change it" : "Place your ante");
       renderAll();
       Shell.gate(refresh);
     }
     function refresh() {
       if (Shell.mode === "campaign") bankroll = Shell.getBankroll();
-      if (phase === "betting" && ante > bankroll) ante = 0;
+      if (phase === "betting" && total() > bankroll) { ante = 0; side = 0; }
       renderAll();
     }
     function enter() {
       clearTimers();
       phase = "betting";
       hole = []; board = []; shown = 0; st = [0, 0, 0]; street = 0; folded = false; made = null; net = 0;
-      ante = 0; lastAnte = 0;
+      ante = 0; lastAnte = 0; side = 0; lastSide = 0; bHit = null; bNet = 0;
       bankroll = Shell.mode === "campaign" ? Shell.getBankroll() : FREEPLAY.buyIn;
       setMessage("Place your ante");
       renderAll();
@@ -296,7 +325,7 @@
     $("pk-mstud").addEventListener("click", function () { MissStud.enter(); Shell.show("mstud"); });
     return {
       busy: function () { return phase !== "betting" && phase !== "result"; },
-      credit: function (x) { bankroll += x; syncWallet(); if (phase === "betting" && ante > bankroll) ante = 0; renderAll(); },
+      credit: function (x) { bankroll += x; syncWallet(); if (phase === "betting" && total() > bankroll) { ante = 0; side = 0; } renderAll(); },
       seatOk: function () { return phase === "betting" || phase === "result"; },
       cash: function () { return bankroll; },
       enter: enter

@@ -992,6 +992,15 @@
       var btn = null;
       function rebuy() {
         var w = typeof Walkups !== "undefined" ? Walkups : null;
+        // the table you're at, found by the game you sat down to (every table, the newer ones too)
+        var M = null; try { M = TT.game ? hot.tableOf(TT.game) : null; } catch (e) { M = null; }
+        var at = document.querySelector(".screen.on"), seated = at && at.id !== "screen-menu" && at.id !== "screen-lobby";
+        if (M && seated && M.cash && M.credit) {
+          var add0 = POINTS_CASH - M.cash();
+          if (add0 > 0) { TT.quiet = true; try { M.credit(add0); } finally { TT.quiet = false; } TT.changed(true); }
+          try { Shell.autoFloor(); } catch (e) {}
+          return;
+        }
         // the table's own stack when you're at one (it's what the rebuy tops up)
         var have = w && w.stack() ? w.stack() : Shell.getBankroll(), add = POINTS_CASH - have;
         if (add <= 0) return;
