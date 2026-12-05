@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.51"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.52"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2130,6 +2130,16 @@ h = h.replace("        var show = rackv.length >= 5 ? rackv.slice(-5) : vals;",
 assert h.count("    var values = [25, 100, 500, 1000, 5000, 25000, 100000, 1000000, 100000000, 1000000000];") == 1
 h = h.replace("    var values = [25, 100, 500, 1000, 5000, 25000, 100000, 1000000, 100000000, 1000000000];",
               "    var values = [5, 25, 100, 500, 1000, 5000, 25000, 100000, 1000000, 100000000, 1000000000];")
+# ---- win your way past the next room's buy-in and its limits open up right at the table (v2.52) ----
+_o = """      while (i > 0 && b < ROOMS[i].min) i--;
+      store.setStr(wkey("room"), ROOMS[i].key);
+    },"""
+assert h.count(_o) == 1
+h = h.replace(_o, """      while (i > 0 && b < ROOMS[i].min) i--;
+      // up, too: the best room the stack can buy into (the same rule as walking in: no marker open)
+      if (!(this.getDebt() > 0)) for (var j = ROOMS.length - 1; j > i; j--) if (b >= ROOMS[j].buyIn) { i = j; break; }
+      store.setStr(wkey("room"), ROOMS[i].key);
+    },""")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)
