@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.53"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.54"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -830,6 +830,25 @@ sub("""        <span class="pk-txt"><span class="nm">3 SHOT POKER</span><span cl
 sub('{ nm: "POKER",     sub: "8",', '{ nm: "POKER",     sub: "9",')
 sub("  paintMenu();\n  /* ---------- sound",
     (here / "shortdeck.js").read_text() + "  paintMenu();\n  /* ---------- sound")
+
+# ---- MISSISSIPPI STUD: ante, then 1x-3x on each of three streets; Jacks or better pays. Everywhere, the tournament too ----
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    (here / "mstud.css").read_text() + "</style>\n\n<!-- ================= MENU ================= -->")
+sub('<!-- ================= SETTINGS ================= -->',
+    (here / "mstud.html").read_text() + '<!-- ================= SETTINGS ================= -->')
+sub("""        <span class="pk-txt"><span class="nm">SHORT DECK UTH</span><span class="l1">36 CARDS · 6 THROUGH ACE</span><span class="l2">FLUSH BEATS A FULL HOUSE</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""", """        <span class="pk-txt"><span class="nm">SHORT DECK UTH</span><span class="l1">36 CARDS · 6 THROUGH ACE</span><span class="l2">FLUSH BEATS A FULL HOUSE</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>
+      <button class="pk-game" id="pk-mstud" style="--c:#F2A93B" aria-label="Mississippi Stud — play">
+        <img src="data:image/svg+xml;base64,""" + __import__("base64").b64encode((here / "mstud-icon.svg").read_bytes()).decode() + """" alt="">
+        <span class="pk-txt"><span class="nm">MISSISSIPPI STUD</span><span class="l1">ANTE · 1X TO 3X EVERY STREET</span><span class="l2">JACKS OR BETTER · 6s TO 10s PUSH</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""")
+sub('{ nm: "POKER",     sub: "9",', '{ nm: "POKER",     sub: "10",')
+sub("  paintMenu();\n  /* ---------- sound",
+    (here / "mstud.js").read_text() + "  paintMenu();\n  /* ---------- sound")
 
 # ---- BLEED WEEK: the horror dressing (dripping title, red box and board, blood and a heartbeat on each bleed) ----
 sub("</style>\n\n<!-- ================= MENU ================= -->",
