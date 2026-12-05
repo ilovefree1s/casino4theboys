@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.52"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.53"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2140,6 +2140,35 @@ h = h.replace(_o, """      while (i > 0 && b < ROOMS[i].min) i--;
       if (!(this.getDebt() > 0)) for (var j = ROOMS.length - 1; j > i; j--) if (b >= ROOMS[j].buyIn) { i = j; break; }
       store.setStr(wkey("room"), ROOMS[i].key);
     },""")
+# ---- the lobby's game cards list the tables each menu really has (and count them), not a list from the first build (v2.53) ----
+_o = """    $("st-meta").textContent = r.meta;
+    $("st-nums").innerHTML = menuNums([
+      ["MIN", L.enforced ? "$" + fmt(L.min) : "ANY"],
+      ["TABLES", String(r.tables)],"""
+assert h.count(_o) == 1
+h = h.replace(_o, """    var live = stageTables(r);
+    if (live) $("st-meta").innerHTML = live.map(function (t) { return '<span style="white-space:nowrap">' + t.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>"; }).join(" · ");
+    else $("st-meta").textContent = r.meta;
+    $("st-nums").innerHTML = menuNums([
+      ["MIN", L.enforced ? "$" + fmt(L.min) : "ANY"],
+      ["TABLES", String(live ? live.length : r.tables)],""")
+_o = "  function paintStage() {"
+assert h.count(_o) == 1
+h = h.replace(_o, """  /** The tables a card's own menu shows right now (hidden ones left out), read off its buttons. */
+  var STAGE_MENU = { baccarat: "bacmenu", blackjack: "bjmenu", poker: "poker", roulette: "rlmenu", craps: "crapsmenu", other: "othermenu" };
+  function stageTables(r) {
+    var el = document.getElementById("screen-" + STAGE_MENU[r.key]);
+    if (!el) return null;
+    var out = [];
+    [].forEach.call(el.querySelectorAll("button"), function (b) {
+      if (b.hidden || b.closest("[hidden]") || getComputedStyle(b).display === "none") return;
+      var t = ((b.querySelector(".nm") || b).textContent || "").replace(/\\s+/g, " ").trim();
+      if (!t || /LOBBY|^‹/.test(t) || b.classList.contains("gm-floor") || b.classList.contains("lb-plate")) return;
+      out.push(t);
+    });
+    return out.length ? out : null;
+  }
+  function paintStage() {""")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)

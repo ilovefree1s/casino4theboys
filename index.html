@@ -5166,7 +5166,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.52</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.53</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -17343,6 +17343,20 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   ];
   var stageAt = 0, stageArmed = false;
 
+  /** The tables a card's own menu shows right now (hidden ones left out), read off its buttons. */
+  var STAGE_MENU = { baccarat: "bacmenu", blackjack: "bjmenu", poker: "poker", roulette: "rlmenu", craps: "crapsmenu", other: "othermenu" };
+  function stageTables(r) {
+    var el = document.getElementById("screen-" + STAGE_MENU[r.key]);
+    if (!el) return null;
+    var out = [];
+    [].forEach.call(el.querySelectorAll("button"), function (b) {
+      if (b.hidden || b.closest("[hidden]") || getComputedStyle(b).display === "none") return;
+      var t = ((b.querySelector(".nm") || b).textContent || "").replace(/\s+/g, " ").trim();
+      if (!t || /LOBBY|^‹/.test(t) || b.classList.contains("gm-floor") || b.classList.contains("lb-plate")) return;
+      out.push(t);
+    });
+    return out.length ? out : null;
+  }
   function paintStage() {
     var r = STAGE[stageAt], L = Shell.limits();
     $("screen-lobby").style.setProperty("--st-a", r.c);
@@ -17350,10 +17364,12 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     $("st-hero").classList.toggle("oth", r.key === "other");   // the picture with square edges: faded in
     $("st-hero").alt = r.name;
     $("st-big").textContent = r.name;
-    $("st-meta").textContent = r.meta;
+    var live = stageTables(r);
+    if (live) $("st-meta").innerHTML = live.map(function (t) { return '<span style="white-space:nowrap">' + t.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>"; }).join(" · ");
+    else $("st-meta").textContent = r.meta;
     $("st-nums").innerHTML = menuNums([
       ["MIN", L.enforced ? "$" + fmt(L.min) : "ANY"],
-      ["TABLES", String(r.tables)],
+      ["TABLES", String(live ? live.length : r.tables)],
       ["MAX", L.enforced && L.max !== Infinity ? "$" + fmt(L.max) : "ANY"]
     ]);
     var tabs = $("st-strip").children;
