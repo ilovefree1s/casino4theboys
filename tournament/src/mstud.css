@@ -77,4 +77,4 @@
     .ms-st { width: 92px; }
     .ms-hole { min-height: 112px; }
   }
-  #pk-mstud .pk-txt .nm, #pk-shortdeck .pk-txt .nm { font-size: 19px; }
+  #pk-mstud .pk-txt .nm, #pk-shortdeck .pk-txt .nm, #pk-threecard .pk-txt .nm { font-size: 19px; }

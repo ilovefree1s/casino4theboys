@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.54"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.55"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -849,6 +849,24 @@ sub("""        <span class="pk-txt"><span class="nm">SHORT DECK UTH</span><span 
 sub('{ nm: "POKER",     sub: "9",', '{ nm: "POKER",     sub: "10",')
 sub("  paintMenu();\n  /* ---------- sound",
     (here / "mstud.js").read_text() + "  paintMenu();\n  /* ---------- sound")
+
+# ---- THREE CARD POKER takes Kirby's place on the poker menu (Kirby's table stays in the code, off the menu) ----
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    (here / "threecard.css").read_text() + "  #pk-kirby { display: none !important; }\n</style>\n\n<!-- ================= MENU ================= -->")
+sub('<!-- ================= SETTINGS ================= -->',
+    (here / "threecard.html").read_text() + '<!-- ================= SETTINGS ================= -->')
+sub("""        <span class="pk-txt"><span class="nm">KIRBY</span><span class="l1">THREE CARDS · HOLD OR DROP</span><span class="l2">BEAT KIRBY · TAKE THE POT</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""", """        <span class="pk-txt"><span class="nm">KIRBY</span><span class="l1">THREE CARDS · HOLD OR DROP</span><span class="l2">BEAT KIRBY · TAKE THE POT</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>
+      <button class="pk-game" id="pk-threecard" style="--c:#4DA6FF" aria-label="Three Card Poker — play">
+        <img src="data:image/svg+xml;base64,""" + __import__("base64").b64encode((here / "threecard-icon.svg").read_bytes()).decode() + """" alt="">
+        <span class="pk-txt"><span class="nm">THREE CARD POKER</span><span class="l1">ANTE · PLAY · BEAT THE DEALER</span><span class="l2">PAIR PLUS · 6 CARD BONUS</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""")
+sub("  paintMenu();\n  /* ---------- sound",
+    (here / "threecard.js").read_text() + "  paintMenu();\n  /* ---------- sound")
 
 # ---- BLEED WEEK: the horror dressing (dripping title, red box and board, blood and a heartbeat on each bleed) ----
 sub("</style>\n\n<!-- ================= MENU ================= -->",

@@ -1,0 +1,82 @@
+  /* ========== THREE CARD POKER ==========
+     Three cards each against the dealer; Pair Plus and the 6 Card Bonus beside. */
+  #screen-threecard {
+    position: relative; --uth-green: #4DA6FF; --uth-dim: rgba(77,166,255,.35);
+    background: radial-gradient(120% 70% at 50% 40%, #071A30 0%, #040D18 55%, #010306 100%);
+  }
+  .tc-bg { filter: grayscale(1) sepia(1) hue-rotate(185deg) saturate(2.4) brightness(.75); }
+  #screen-threecard .uth-money .val { color: #FFD24D; }
+  .tc-sign { font-family: var(--display); font-size: 13px; letter-spacing: .14em; color: #4DA6FF; text-align: center; margin: 2px 0 6px; }
+  .tc-sign span { display: block; margin-top: 3px; font-family: var(--mono); font-size: 8px; letter-spacing: .14em; color: rgba(245,241,232,.55); }
+  /* the three shots, each with what it made underneath */
+  .tc-shots { display: flex; justify-content: center; gap: 14px; width: 100%; margin-top: 4px; }
+  .tc-shot { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px; }
+  .tc-shot .card, .tc-shot .slot, .tc-row .card, .tc-row .slot { width: 62px; height: 93px; }
+  .tc-shot .card .front, .tc-row .card .front { padding: 4px 5px; }
+  .tc-shot .card .tl, .tc-row .card .tl { font-size: 17px; }
+  .tc-shot .card .mid, .tc-row .card .mid { font-size: 25px; }
+  .tc-shot .card .br, .tc-row .card .br { font-size: 10px; }
+  .tc-shot .cap { min-height: 26px; text-align: center; font-family: var(--display); font-size: 10px; line-height: 1.25; letter-spacing: .05em; color: rgba(245,241,232,.75); white-space: nowrap; }
+  .tc-shot .cap b { display: block; font-size: 8px; letter-spacing: .16em; color: rgba(245,241,232,.45); font-weight: 400; }
+  .tc-shot .cap.win { color: #57E06A; }
+  .tc-shot .cap.lose { color: rgba(245,241,232,.4); }
+  .tc-shot.win .card .front { box-shadow: 0 0 0 2.5px #57E06A, 0 0 12px rgba(87,224,106,.5); }
+  .tc-rule { margin: 4px 0; }
+  .tc-row { display: flex; justify-content: center; gap: 8px; min-height: 97px; margin-top: 4px; }
+  /* the felt: shot pays on the left, the 5 SHOT's on the right, the circles between */
+  .tc-felt { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.12fr); gap: 6px; align-items: stretch; margin-bottom: 8px; }
+  .tc-spots { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; padding-top: 2px; }
+  .tc-two { display: flex; gap: 6px; }
+  .tc-spot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--bone); padding: 0; border: 0; background: none; --k: #4DA6FF; }
+  .tc-spot .ring { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--k); background: rgba(0,0,0,.35); display: grid; place-items: center;
+                   box-shadow: 0 0 10px color-mix(in srgb, var(--k) 45%, transparent); }
+  /* chips drag off these on a phone: the page mustn't take the touch for a scroll */
+  .tc-spot, .tc-spot .ring .placed { touch-action: none; }
+  .tc-spot .ring .placed { display: block; width: 38px; height: 38px; }
+  .tc-spot .ring .empty { font-family: var(--display); font-size: 8.5px; letter-spacing: .08em; color: rgba(245,241,232,.45); }
+  .tc-spot .cap { font-family: var(--display); font-size: 9.5px; letter-spacing: .1em; color: var(--k); white-space: nowrap; }
+  .tc-spot.six { --k: #FFD24D; } .tc-spot.pp { --k: #FF6FB5; }
+  .tc-spot.raise .ring { border-style: dashed; box-shadow: none; }
+  .tc-spot.raise.on .ring { border-style: solid; box-shadow: 0 0 10px color-mix(in srgb, var(--k) 45%, transparent); }
+  .tc-spot[disabled] { opacity: 1; }
+  .tc-spot .dj-pill { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); z-index: 3; padding: 2px 7px; font-size: 10.5px; white-space: nowrap;
+                      background: rgba(6,4,8,.94); pointer-events: none; }
+  .tc-spot .dj-pill.w { border-color: #57E06A; } .tc-spot .dj-pill.l { border-color: rgba(255,77,77,.7); }
+  #tc-pppays { --k: #FF6FB5; } #tc-sixpays { --k: #FFD24D; }
+  .tc-pays .rows { justify-content: center; flex: 1; }
+  .tc-pays { display: flex; flex-direction: column; }
+  #tc-message { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .tc-pays .rows div { gap: 4px; padding: 1px 3px; }
+  #tc-rack { min-height: 50px; }
+  #screen-threecard .uth-rack .chip-btn.sel { box-shadow: 0 0 0 1.5px #FFD24D, 0 5px 12px rgba(0,0,0,.5); }
+  #screen-threecard .uth-btn[disabled] { opacity: .4; }
+  #screen-threecard .uth-actions { width: 100%; display: flex; gap: 10px; margin-top: 8px; }
+  @media (max-height: 770px) {
+    .tc-sign { margin: 0 0 4px; } .tc-sign span { display: none; }
+    .tc-shot .card, .tc-shot .slot, .tc-row .card, .tc-row .slot { width: 50px; height: 75px; }
+    .tc-shot .card .mid, .tc-row .card .mid { font-size: 21px; }
+    .tc-row { min-height: 79px; }
+    .tc-felt { margin-bottom: 6px; }
+  }
+  @media (max-height: 700px) {
+    .tc-sign { display: none; }
+    .tc-shot .card, .tc-shot .slot, .tc-row .card, .tc-row .slot { width: 42px; height: 63px; }
+    .tc-shot .card .mid, .tc-row .card .mid { font-size: 18px; }
+    .tc-row { min-height: 66px; }
+    .tc-shot .cap { min-height: 24px; }
+    .tc-spot .ring { width: 40px; height: 40px; } .tc-spot .ring .placed { width: 34px; height: 34px; }
+    #tc-rack { min-height: 46px; } #screen-threecard .uth-rack .chip-btn { width: 46px; height: 46px; }
+    #screen-threecard .uth-actions { margin-top: 5px; }
+    #screen-threecard .uth-table { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  }
+  .tc-row .card, .tc-row .slot { width: 62px; height: 93px; }
+  .tc-row .card .front { padding: 4px 5px; } .tc-row .card .tl { font-size: 17px; } .tc-row .card .mid { font-size: 25px; } .tc-row .card .br { font-size: 10px; }
+  .tc-made { min-height: 15px; margin-top: 3px; text-align: center; font-family: var(--display); font-size: 10.5px; letter-spacing: .12em; color: rgba(245,241,232,.7); }
+  .tc-made.win { color: #57E06A; } .tc-made.dim { color: rgba(245,241,232,.4); }
+  .tc-pays .tc-sub { margin-top: 5px; }
+  #screen-threecard .uth-actions .uth-btn { flex: 1; }
+  @media (min-height: 771px) {
+    .tc-row .card, .tc-row .slot { width: 70px; height: 105px; } .tc-row .card .mid { font-size: 28px; }
+    .tc-row { min-height: 105px; }
+  }
+  #pk-threecard .pk-txt .nm { font-size: 17px !important; }
