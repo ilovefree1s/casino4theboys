@@ -5331,7 +5331,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.58</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.59</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -17391,7 +17391,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
 
       // the first tab is yesterday's day, or last week's final standings until this week has a midnight
       var dayBtn = document.querySelector('#tt-tabs [data-t="day"]'), wkBtn = document.querySelector('#tt-tabs [data-t="week"]');
-      if (dayBtn) dayBtn.textContent = isPoints(b.week) ? "TODAY" : b.final ? "LAST WEEK" : "YESTERDAY";
+      if (dayBtn) dayBtn.textContent = isPoints(b.week) || isBleed(b.week) ? "TODAY" : b.final ? "LAST WEEK" : "YESTERDAY";
       if (wkBtn) wkBtn.textContent = isPoints(b.week) ? "THIS WEEK" : "THE WEEK";
       champ.classList.toggle("on", tab === "last");
       if (tab === "last") return paintLast(b, list, me);
@@ -17399,6 +17399,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       $("tt-ruleslink").hidden = tab === "msgs";
       if (tab === "msgs") return paintMsgs(list);
       if (isPoints(b.week)) return paintPoints(b, list, me);
+      if (isBleed(b.week) && tab === "day") return paintBleedToday(b, list, me);
       if (b.final) {
         if (tab === "day") {
           // last week's final standings, the way that week was scored (a points week shows its points)
@@ -17468,6 +17469,23 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     }
     // the points week: standings by points, a game's winners by day
     var pointsCache = {}, winnersCache = {};
+    /* Bleed Week's TODAY tab: everyone's money right now and what they've bled out, fresh from the server. */
+    var bleedBoard = null, bleedAt = 0, bleedAsk = null;
+    function paintBleedToday(b, list, me) {
+      if (!bleedAsk && (!bleedBoard || Date.now() - bleedAt > 30000)) {
+        bleedAsk = rpc("c4tb_bleed_board", { p_week: b.week }).then(function (j) { bleedBoard = Array.isArray(j) ? j : []; },
+          function () { bleedBoard = bleedBoard || []; }).then(function () { bleedAt = Date.now(); bleedAsk = null; if (tab === "day") paintBoard(); });
+      }
+      if (!bleedBoard) { list.appendChild(empty("Loading…")); return; }
+      list.appendChild(heading("RIGHT NOW · MONEY · BLED OUT"));
+      if (!bleedBoard.length) { list.appendChild(empty("Nobody's in yet.")); return; }
+      bleedBoard.forEach(function (r, i) {
+        var lk = String(r.name).toLowerCase();
+        var el = row(r.out ? " " : i + 1, r.name, (r.out ? "OUT · " : "") + "BLED OUT $" + fmt(Math.max(0, +r.bled || 0)), "$" + fmt(Math.max(0, +r.cash || 0)), lk === me);
+        el.classList.add("bled");
+        list.appendChild(el);
+      });
+    }
     function getPoints(week) {
       return rpc("c4tb_points_board", { p_week: week }).then(function (j) { pointsCache[week] = Array.isArray(j) ? j : []; return pointsCache[week]; },
         function () { pointsCache[week] = pointsCache[week] || []; return pointsCache[week]; });
