@@ -36,7 +36,7 @@
       function letters(w) { return w.split("").map(function (ch) { return '<span style="--i:' + (k++) + '">' + ch + "</span>"; }).join(""); }
       ov.innerHTML = '<canvas class="wall"></canvas><canvas class="art"></canvas><canvas class="spat"></canvas>' +
         '<div class="t"><div>' + letters(t1) + "</div><div>" + letters(t2) + "</div></div>" +
-        '<div class="end"><div class="s">$5,000 · ONE WALLET · NO MARKERS<br>EVERY HOUR IT BLEEDS 1%<br>STOP PLAYING AND IT BLEEDS FASTER<br>UP TO 2% AN HOUR</div>' +
+        '<div class="end"><div class="s">$' + fmt((window.TT && TT.startCash && TT.startCash()) || 10000) + ' · ONE WALLET · NO MARKERS<br>EVERY HOUR IT BLEEDS 1%<br>STOP PLAYING AND IT BLEEDS FASTER<br>UP TO 2% AN HOUR</div>' +
         '<button type="button" class="go">ENTER</button></div><button type="button" class="skip">SKIP ›</button>';
       document.body.appendChild(ov);
       var closed = false, cv = ov.querySelectorAll("canvas");
