@@ -5331,7 +5331,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.56</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.57</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -11901,7 +11901,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var a = $("ts-actions"); a.innerHTML = "";
       if (phase === "betting") {
         a.appendChild(actionBtn("CLEAR", DIM, clearBets, total() <= 0));
-        a.appendChild(actionBtn(bets.s1 > 0 ? "DEAL · $" + fmt(total()) : "DEAL", GOLD, deal, bets.s1 <= 0 || total() > bankroll));
+        var need = total() + bets.s1 * 2;
+        a.appendChild(actionBtn(bets.s1 > 0 ? (need > bankroll ? "NEED $" + fmt(need) : "DEAL · $" + fmt(total())) : "DEAL", GOLD, deal, bets.s1 <= 0 || need > bankroll));
       } else if (phase === "decide") {
         var cost = bets.s1 * 2;
         a.appendChild(actionBtn("FOLD", DIM, fold));
@@ -11965,7 +11966,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
 
     // ---------- the hand ----------
     function deal() {
-      if (phase !== "betting" || bets.s1 <= 0 || total() > bankroll) return;
+      if (phase !== "betting" || bets.s1 <= 0 || total() + bets.s1 * 2 > bankroll) return;   // the raise has to be covered
       bankroll -= total(); syncWallet();
       last = { s1: bets.s1, five: bets.five };
       var d = buildShoe(1);
@@ -12044,7 +12045,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       paid = { s: [0, 0, 0], five: 0, fiveBet: 0, stake: 0 };
       // the same bets go back down, as far as the purse and the room allow
       var lim = Shell.limits(), left = bankroll;
-      bets.s1 = Math.min(allow(lim, last.s1, 0, false), left); left -= bets.s1;
+      bets.s1 = Math.min(allow(lim, last.s1, 0, false), Math.floor(left / 75) * 25); left -= bets.s1 * 3;
       bets.five = bets.s1 > 0 ? Math.min(allow(lim, last.five, 0, true), left) : 0;
       setMessage(bets.s1 > 0 ? "Same bet — deal, or change it" : "Place your bet");
       renderAll();
@@ -12674,6 +12675,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     function clearTimers() { timers.forEach(clearTimeout); timers = []; }
     function staked() { return ante + st[0] + st[1] + st[2]; }
     function total() { return ante + side; }
+    /** What dealing needs: the ante and side bet, plus 1X on each of the three streets. */
+    function need() { return total() + ante * 3; }
     function atRisk() { return phase === "betting" || phase === "result" ? 0 : (folded ? 0 : staked()) + side; }
     function syncWallet() {
       if (Shell.mode !== "campaign") return;
@@ -12771,11 +12774,11 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var a = $("ms-actions"); a.innerHTML = "";
       if (phase === "betting") {
         a.appendChild(actionBtn("CLEAR", DIM, clearBets, total() <= 0));
-        a.appendChild(actionBtn(ante > 0 ? "DEAL · $" + fmt(total()) : "DEAL", GOLD, deal, ante <= 0 || total() > bankroll));
+        a.appendChild(actionBtn(ante > 0 ? (need() > bankroll ? "NEED $" + fmt(need()) : "DEAL · $" + fmt(total())) : "DEAL", GOLD, deal, ante <= 0 || need() > bankroll));
       } else if (phase === "decide") {
         a.appendChild(actionBtn("FOLD", DIM, fold));
         [1, 2, 3].forEach(function (m) {
-          a.appendChild(actionBtn(m + "X · $" + fmt(ante * m), m === 3 ? GOLD : AMBER, function () { bet(m); }, bankroll < ante * m));
+          a.appendChild(actionBtn(m + "X · $" + fmt(ante * m), m === 3 ? GOLD : AMBER, function () { bet(m); }, !canBet(m)));
         });
       } else if (phase === "result") {
         a.appendChild(actionBtn("NEW HAND", GOLD, nextHand));
@@ -12815,7 +12818,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var ok = allow(lim, want, isSide ? side : ante, isSide);
       if (ok <= 0) { setMessage(refusal(lim, isSide)); return; }
       if (isSide) side += ok; else ante += ok;
-      setMessage(ante > 0 ? "Keep $" + fmt(ante * 9) + " to bet 3X every street" : "Put down an ante too");
+      setMessage(ante <= 0 ? "Put down an ante too" : need() > bankroll ? "You need $" + fmt(need()) + " to deal: 1X on every street" : "Keep $" + fmt(ante * 9) + " to bet 3X every street");
       renderAll();
     }
     function clearBets() {
@@ -12827,7 +12830,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
 
     // ---------- the hand ----------
     function deal() {
-      if (phase !== "betting" || ante <= 0 || total() > bankroll) return;
+      if (phase !== "betting" || ante <= 0 || need() > bankroll) return;
       bankroll -= total(); syncWallet();
       lastAnte = ante; lastSide = side; bHit = null; bNet = 0;
       var d = buildShoe(1);
@@ -12849,9 +12852,11 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       if (el) el.classList.add("up");
       t(420, function () { shown++; then(); });
     }
+    /** A street bet of m X is only allowed if it still leaves 1X for every street after it. */
+    function canBet(m) { return bankroll - ante * m >= ante * (2 - street); }
     function bet(m) {
       var cost = ante * m;
-      if (phase !== "decide" || bankroll < cost) return;
+      if (phase !== "decide" || !canBet(m)) return;
       bankroll -= cost; syncWallet();
       st[street] = cost;
       phase = "flip";
@@ -12903,8 +12908,9 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       phase = "betting";
       hole = []; board = []; shown = 0; st = [0, 0, 0]; street = 0; folded = false; made = null; net = 0;
       // the same ante goes back down, as far as the purse and the room allow
-      ante = Math.min(allow(Shell.limits(), lastAnte, 0, false), bankroll);
-      side = ante > 0 ? Math.min(allow(Shell.limits(), lastSide, 0, true), bankroll - ante) : 0; bHit = null; bNet = 0;
+      ante = Math.min(allow(Shell.limits(), lastAnte, 0, false), Math.floor(bankroll / 100) * 25);
+      side = ante > 0 ? Math.min(allow(Shell.limits(), lastSide, 0, true), bankroll - ante * 4) : 0; bHit = null; bNet = 0;
+      if (side < 0) side = 0;
       setMessage(ante > 0 ? "Same ante — deal, or change it" : "Place your ante");
       renderAll();
       Shell.gate(refresh);
@@ -13108,11 +13114,13 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       return b;
     }
     function ready() { return bets.ante > 0 || bets.pp > 0; }
+    /** What dealing needs: the bets on the felt plus a Play bet the size of the Ante. */
+    function need() { return total() + bets.ante; }
     function renderActions() {
       var a = $("tc-actions"); a.innerHTML = "";
       if (phase === "betting") {
         a.appendChild(actionBtn("CLEAR", DIM, clearBets, total() <= 0));
-        a.appendChild(actionBtn(ready() ? "DEAL · $" + fmt(total()) : "DEAL", GOLD, deal, !ready() || total() > bankroll));
+        a.appendChild(actionBtn(ready() ? (need() > bankroll ? "NEED $" + fmt(need()) : "DEAL · $" + fmt(total())) : "DEAL", GOLD, deal, !ready() || need() > bankroll));
       } else if (phase === "decide") {
         a.appendChild(actionBtn("FOLD", DIM, fold));
         a.appendChild(actionBtn(bankroll >= bets.ante ? "PLAY · $" + fmt(bets.ante) : "PLAY · NEED $" + fmt(bets.ante), GOLD, doPlay, bankroll < bets.ante));
@@ -13160,7 +13168,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var ok = allow(lim, want, bets[which], isSide);
       if (ok <= 0) { setMessage(refusal(lim, isSide)); return; }
       bets[which] += ok;
-      setMessage(bets.ante > 0 ? "Deal when you're ready · keep $" + fmt(bets.ante) + " to play" : ready() ? "Deal when you're ready" : "Put down an Ante or Pair Plus");
+      setMessage(need() > bankroll ? "You need $" + fmt(need()) + " to deal: the Play bet too" : bets.ante > 0 ? "Deal when you're ready · keep $" + fmt(bets.ante) + " to play" : ready() ? "Deal when you're ready" : "Put down an Ante or Pair Plus");
       renderAll();
     }
     function clearBets() {
@@ -13172,7 +13180,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
 
     // ---------- the hand ----------
     function deal() {
-      if (phase !== "betting" || !ready() || total() > bankroll) return;
+      if (phase !== "betting" || !ready() || need() > bankroll) return;
       bankroll -= total(); syncWallet();
       last = { ante: bets.ante, pp: bets.pp, six: bets.six };
       var d = buildShoe(1);
@@ -13255,7 +13263,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       res = { ante: 0, play: 0, bonus: 0, pp: 0, six: 0 };
       // the same bets go back down, as far as the purse and the room allow
       var lim = Shell.limits(), left = bankroll;
-      bets.ante = Math.min(allow(lim, last.ante, 0, false), left); left -= bets.ante;
+      bets.ante = Math.min(allow(lim, last.ante, 0, false), Math.floor(left / 50) * 25); left -= bets.ante * 2;
       bets.pp = Math.min(allow(lim, last.pp, 0, true), left); left -= bets.pp;
       bets.six = ready() ? Math.min(allow(lim, last.six, 0, true), left) : 0;
       setMessage(ready() ? "Same bets — deal, or change them" : "Place your bets");

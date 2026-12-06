@@ -63,6 +63,8 @@
     function clearTimers() { timers.forEach(clearTimeout); timers = []; }
     function staked() { return ante + st[0] + st[1] + st[2]; }
     function total() { return ante + side; }
+    /** What dealing needs: the ante and side bet, plus 1X on each of the three streets. */
+    function need() { return total() + ante * 3; }
     function atRisk() { return phase === "betting" || phase === "result" ? 0 : (folded ? 0 : staked()) + side; }
     function syncWallet() {
       if (Shell.mode !== "campaign") return;
@@ -160,11 +162,11 @@
       var a = $("ms-actions"); a.innerHTML = "";
       if (phase === "betting") {
         a.appendChild(actionBtn("CLEAR", DIM, clearBets, total() <= 0));
-        a.appendChild(actionBtn(ante > 0 ? "DEAL · $" + fmt(total()) : "DEAL", GOLD, deal, ante <= 0 || total() > bankroll));
+        a.appendChild(actionBtn(ante > 0 ? (need() > bankroll ? "NEED $" + fmt(need()) : "DEAL · $" + fmt(total())) : "DEAL", GOLD, deal, ante <= 0 || need() > bankroll));
       } else if (phase === "decide") {
         a.appendChild(actionBtn("FOLD", DIM, fold));
         [1, 2, 3].forEach(function (m) {
-          a.appendChild(actionBtn(m + "X · $" + fmt(ante * m), m === 3 ? GOLD : AMBER, function () { bet(m); }, bankroll < ante * m));
+          a.appendChild(actionBtn(m + "X · $" + fmt(ante * m), m === 3 ? GOLD : AMBER, function () { bet(m); }, !canBet(m)));
         });
       } else if (phase === "result") {
         a.appendChild(actionBtn("NEW HAND", GOLD, nextHand));
@@ -204,7 +206,7 @@
       var ok = allow(lim, want, isSide ? side : ante, isSide);
       if (ok <= 0) { setMessage(refusal(lim, isSide)); return; }
       if (isSide) side += ok; else ante += ok;
-      setMessage(ante > 0 ? "Keep $" + fmt(ante * 9) + " to bet 3X every street" : "Put down an ante too");
+      setMessage(ante <= 0 ? "Put down an ante too" : need() > bankroll ? "You need $" + fmt(need()) + " to deal: 1X on every street" : "Keep $" + fmt(ante * 9) + " to bet 3X every street");
       renderAll();
     }
     function clearBets() {
@@ -216,7 +218,7 @@
 
     // ---------- the hand ----------
     function deal() {
-      if (phase !== "betting" || ante <= 0 || total() > bankroll) return;
+      if (phase !== "betting" || ante <= 0 || need() > bankroll) return;
       bankroll -= total(); syncWallet();
       lastAnte = ante; lastSide = side; bHit = null; bNet = 0;
       var d = buildShoe(1);
@@ -238,9 +240,11 @@
       if (el) el.classList.add("up");
       t(420, function () { shown++; then(); });
     }
+    /** A street bet of m X is only allowed if it still leaves 1X for every street after it. */
+    function canBet(m) { return bankroll - ante * m >= ante * (2 - street); }
     function bet(m) {
       var cost = ante * m;
-      if (phase !== "decide" || bankroll < cost) return;
+      if (phase !== "decide" || !canBet(m)) return;
       bankroll -= cost; syncWallet();
       st[street] = cost;
       phase = "flip";
@@ -292,8 +296,9 @@
       phase = "betting";
       hole = []; board = []; shown = 0; st = [0, 0, 0]; street = 0; folded = false; made = null; net = 0;
       // the same ante goes back down, as far as the purse and the room allow
-      ante = Math.min(allow(Shell.limits(), lastAnte, 0, false), bankroll);
-      side = ante > 0 ? Math.min(allow(Shell.limits(), lastSide, 0, true), bankroll - ante) : 0; bHit = null; bNet = 0;
+      ante = Math.min(allow(Shell.limits(), lastAnte, 0, false), Math.floor(bankroll / 100) * 25);
+      side = ante > 0 ? Math.min(allow(Shell.limits(), lastSide, 0, true), bankroll - ante * 4) : 0; bHit = null; bNet = 0;
+      if (side < 0) side = 0;
       setMessage(ante > 0 ? "Same ante — deal, or change it" : "Place your ante");
       renderAll();
       Shell.gate(refresh);

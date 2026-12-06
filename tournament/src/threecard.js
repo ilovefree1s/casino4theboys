@@ -164,11 +164,13 @@
       return b;
     }
     function ready() { return bets.ante > 0 || bets.pp > 0; }
+    /** What dealing needs: the bets on the felt plus a Play bet the size of the Ante. */
+    function need() { return total() + bets.ante; }
     function renderActions() {
       var a = $("tc-actions"); a.innerHTML = "";
       if (phase === "betting") {
         a.appendChild(actionBtn("CLEAR", DIM, clearBets, total() <= 0));
-        a.appendChild(actionBtn(ready() ? "DEAL · $" + fmt(total()) : "DEAL", GOLD, deal, !ready() || total() > bankroll));
+        a.appendChild(actionBtn(ready() ? (need() > bankroll ? "NEED $" + fmt(need()) : "DEAL · $" + fmt(total())) : "DEAL", GOLD, deal, !ready() || need() > bankroll));
       } else if (phase === "decide") {
         a.appendChild(actionBtn("FOLD", DIM, fold));
         a.appendChild(actionBtn(bankroll >= bets.ante ? "PLAY · $" + fmt(bets.ante) : "PLAY · NEED $" + fmt(bets.ante), GOLD, doPlay, bankroll < bets.ante));
@@ -216,7 +218,7 @@
       var ok = allow(lim, want, bets[which], isSide);
       if (ok <= 0) { setMessage(refusal(lim, isSide)); return; }
       bets[which] += ok;
-      setMessage(bets.ante > 0 ? "Deal when you're ready · keep $" + fmt(bets.ante) + " to play" : ready() ? "Deal when you're ready" : "Put down an Ante or Pair Plus");
+      setMessage(need() > bankroll ? "You need $" + fmt(need()) + " to deal: the Play bet too" : bets.ante > 0 ? "Deal when you're ready · keep $" + fmt(bets.ante) + " to play" : ready() ? "Deal when you're ready" : "Put down an Ante or Pair Plus");
       renderAll();
     }
     function clearBets() {
@@ -228,7 +230,7 @@
 
     // ---------- the hand ----------
     function deal() {
-      if (phase !== "betting" || !ready() || total() > bankroll) return;
+      if (phase !== "betting" || !ready() || need() > bankroll) return;
       bankroll -= total(); syncWallet();
       last = { ante: bets.ante, pp: bets.pp, six: bets.six };
       var d = buildShoe(1);
@@ -311,7 +313,7 @@
       res = { ante: 0, play: 0, bonus: 0, pp: 0, six: 0 };
       // the same bets go back down, as far as the purse and the room allow
       var lim = Shell.limits(), left = bankroll;
-      bets.ante = Math.min(allow(lim, last.ante, 0, false), left); left -= bets.ante;
+      bets.ante = Math.min(allow(lim, last.ante, 0, false), Math.floor(left / 50) * 25); left -= bets.ante * 2;
       bets.pp = Math.min(allow(lim, last.pp, 0, true), left); left -= bets.pp;
       bets.six = ready() ? Math.min(allow(lim, last.six, 0, true), left) : 0;
       setMessage(ready() ? "Same bets — deal, or change them" : "Place your bets");

@@ -172,7 +172,8 @@
       var a = $("ts-actions"); a.innerHTML = "";
       if (phase === "betting") {
         a.appendChild(actionBtn("CLEAR", DIM, clearBets, total() <= 0));
-        a.appendChild(actionBtn(bets.s1 > 0 ? "DEAL · $" + fmt(total()) : "DEAL", GOLD, deal, bets.s1 <= 0 || total() > bankroll));
+        var need = total() + bets.s1 * 2;
+        a.appendChild(actionBtn(bets.s1 > 0 ? (need > bankroll ? "NEED $" + fmt(need) : "DEAL · $" + fmt(total())) : "DEAL", GOLD, deal, bets.s1 <= 0 || need > bankroll));
       } else if (phase === "decide") {
         var cost = bets.s1 * 2;
         a.appendChild(actionBtn("FOLD", DIM, fold));
@@ -236,7 +237,7 @@
 
     // ---------- the hand ----------
     function deal() {
-      if (phase !== "betting" || bets.s1 <= 0 || total() > bankroll) return;
+      if (phase !== "betting" || bets.s1 <= 0 || total() + bets.s1 * 2 > bankroll) return;   // the raise has to be covered
       bankroll -= total(); syncWallet();
       last = { s1: bets.s1, five: bets.five };
       var d = buildShoe(1);
@@ -315,7 +316,7 @@
       paid = { s: [0, 0, 0], five: 0, fiveBet: 0, stake: 0 };
       // the same bets go back down, as far as the purse and the room allow
       var lim = Shell.limits(), left = bankroll;
-      bets.s1 = Math.min(allow(lim, last.s1, 0, false), left); left -= bets.s1;
+      bets.s1 = Math.min(allow(lim, last.s1, 0, false), Math.floor(left / 75) * 25); left -= bets.s1 * 3;
       bets.five = bets.s1 > 0 ? Math.min(allow(lim, last.five, 0, true), left) : 0;
       setMessage(bets.s1 > 0 ? "Same bet — deal, or change it" : "Place your bet");
       renderAll();
