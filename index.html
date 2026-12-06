@@ -5331,7 +5331,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.61</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.62</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -9264,7 +9264,10 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   })();
   /** The marker for the week being played: a Small Stack week lends $500 and wants $550 back. */
   function ttRules() {
-    var sm = TT.on && TT.small, f = sm && TT.frame ? TT.frame() : null;
+    var sm = TT.on && TT.small, bl = TT.on && TT.bleed, f = (sm || bl) && TT.frame ? TT.frame() : null;
+    if (bl) {   // Bleed Week: a rebuy is a fresh stack, nothing to pay back, only when you're broke
+      MARKER_AMOUNT = (f && +f.marker_cash) || 10000; MARKER_INTEREST = -1; TT_MARKER_AT = 4; return;
+    }
     MARKER_AMOUNT = sm ? ((f && f.marker_cash) || 500) : 5000;
     MARKER_INTEREST = sm ? (((f && f.marker_owed) || 550) - MARKER_AMOUNT) / MARKER_AMOUNT : 0.5;
     TT_MARKER_AT = sm ? 250 : 1000;
@@ -9348,7 +9351,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     /** Whether the house will still sign one — the ceiling is on what is owed. */
     canTakeMarker: function () {
       if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;
-      if (TT.on && (TT.small || TT.bleed) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: none
+      if (TT.on && (TT.small || TT.bleed) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: its rebuys
+      if (TT.on && TT.bleed && this.getBankroll() >= 5) return false;                       // Bleed: a rebuy is only for the broke
       return this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST) <= DEBT_CEILING;
     },
     /** The pit offers one unasked once the purse is under the offer line. */
@@ -9507,7 +9511,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
           var first = !TT.fun, sc = (TT.frame() && TT.frame().start_cash) || 1000;
           if (first) TT.knockOut();
           $("ov-gameover-sub").textContent = first
-            ? (TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
+            ? (TT.bleed && TT.max() ? "Broke, and all " + TT.max() + " rebuys are used." : TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
             : "Broke again. This is just for fun, so here's another $" + fmt(sc) + ".";
           $("ov-loan").textContent = "REBUY $" + fmt(sc) + " · JUST FOR FUN";
           $("ov-loan-terms").textContent = "keep playing any game · it won't count and you can't win";
@@ -9528,6 +9532,19 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
           $("ov-loan").onclick = function () {
             $("ov-gameover").classList.remove("on");
             TT.rebuy();
+            if (onDone) onDone();
+          };
+          return true;
+        }
+        if (TT.on && TT.bleed && credit) {
+          var left = TT.max() - TT.markers();
+          $("ov-gameover-sub").textContent = "Broke. You have " + left + " of " + TT.max() + " rebuys left this week.";
+          $("ov-loan").textContent = "REBUY · FRESH $" + fmt(MARKER_AMOUNT);
+          $("ov-loan-terms").textContent = "it counts · nothing to pay back · " + (left - 1) + " left after this";
+          $("ov-gameover").classList.add("on");
+          $("ov-loan").onclick = function () {
+            self.takeMarker();
+            $("ov-gameover").classList.remove("on");
             if (onDone) onDone();
           };
           return true;
@@ -13342,7 +13359,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       function letters(w) { return w.split("").map(function (ch) { return '<span style="--i:' + (k++) + '">' + ch + "</span>"; }).join(""); }
       ov.innerHTML = '<canvas class="wall"></canvas><canvas class="art"></canvas><canvas class="spat"></canvas>' +
         '<div class="t"><div>' + letters(t1) + "</div><div>" + letters(t2) + "</div></div>" +
-        '<div class="end"><div class="s">$' + fmt((window.TT && TT.startCash && TT.startCash()) || 10000) + ' · ONE WALLET · NO MARKERS<br>EVERY HOUR IT BLEEDS 1%<br>STOP PLAYING AND IT BLEEDS FASTER<br>UP TO 2% AN HOUR</div>' +
+        '<div class="end"><div class="s">$' + fmt((window.TT && TT.startCash && TT.startCash()) || 10000) + ' · ONE WALLET · 3 REBUYS<br>EVERY HOUR IT BLEEDS 1%<br>STOP PLAYING AND IT BLEEDS FASTER<br>UP TO 2% AN HOUR</div>' +
         '<button type="button" class="go">ENTER</button></div><button type="button" class="skip">SKIP ›</button>';
       document.body.appendChild(ov);
       var closed = false, cv = ov.querySelectorAll("canvas");
@@ -17001,12 +17018,13 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       if (ol && b && isBleed(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · BLEED WEEK";
         ol.innerHTML =
-          "<li><b>$" + fmt((frame && +frame.start_cash) || 10000) + ", one wallet for every game,</b> and it has to last all week. No markers.</li>" +
+          "<li><b>$" + fmt((frame && +frame.start_cash) || 10000) + ", one wallet for every game,</b> and it has to last all week.</li>" +
+          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt((frame && +frame.marker_cash) || 10000) + ", up to 3 times. Nothing to pay back.</li>" +
           "<li><b>Every hour on the hour, your chips bleed 1%</b> of whatever you're holding, day and night, even with the app closed.</li>" +
           "<li><b>Don't play, and it bleeds faster:</b> 0.1% more for every hour in a row without a hand (1.1%, 1.2%, …), up to 2% at most. Play any hand and it's back to 1%.</li>" +
           "<li><b>Your bleed starts the first time you log in,</b> or Monday at midnight (24 hours in), whichever comes first. Join after that and you start with what your starting money has bled down to since Monday midnight.</li>" +
           "<li><b>Your money line shows the next bleed</b> and what it'll cost.</li>" +
-          "<li><b>Go broke and you're out.</b> You can rebuy $" + fmt((frame && +frame.start_cash) || 10000) + " and keep playing for fun, but you can't win.</li>" +
+          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt((frame && +frame.start_cash) || 10000) + " and keep playing for fun, but you can't win.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
       } else if (ol && b && isSmall(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · GEN POP WEEK";
@@ -17959,7 +17977,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         var pts = isPoints(rulesWeek === "next" ? nx : wk);
         var rw = rulesWeek === "next" ? nx : wk;
         var icons = pts ? ["💵", "🔁", "🎯", "🕛", "🏆", "🔥", "🙂"]
-          : isBleed(rw) ? ["💵", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
+          : isBleed(rw) ? ["💵", "🔁", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
           : isSmall(rw) ? ["💵", "🎲", "🪙", "🏛️", "📝", "💀", "🚫"]
           : ["💵", "🏆", "🔥", "📝", "📋", "📱"];
         [].forEach.call(ol.children, function (li, i) {

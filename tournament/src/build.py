@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.61"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.62"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -152,7 +152,10 @@ sub("  var Shell = {\n",
     "  })();\n"
     "  /** The marker for the week being played: a Small Stack week lends $500 and wants $550 back. */\n"
     "  function ttRules() {\n"
-    "    var sm = TT.on && TT.small, f = sm && TT.frame ? TT.frame() : null;\n"
+    "    var sm = TT.on && TT.small, bl = TT.on && TT.bleed, f = (sm || bl) && TT.frame ? TT.frame() : null;\n"
+    "    if (bl) {   // Bleed Week: a rebuy is a fresh stack, nothing to pay back, only when you're broke\n"
+    "      MARKER_AMOUNT = (f && +f.marker_cash) || 10000; MARKER_INTEREST = -1; TT_MARKER_AT = 4; return;\n"
+    "    }\n"
     "    MARKER_AMOUNT = sm ? ((f && f.marker_cash) || 500) : 5000;\n"
     "    MARKER_INTEREST = sm ? (((f && f.marker_owed) || 550) - MARKER_AMOUNT) / MARKER_AMOUNT : 0.5;\n"
     "    TT_MARKER_AT = sm ? 250 : 1000;\n"
@@ -737,7 +740,8 @@ sub("      this.setDebt(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST));
     "      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));\n      if (TT.on) TT.signMarker();")
 sub("      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n",
     "      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n"
-    "      if (TT.on && (TT.small || TT.bleed) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: none\n")
+    "      if (TT.on && (TT.small || TT.bleed) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: its rebuys\n"
+    "      if (TT.on && TT.bleed && this.getBankroll() >= 5) return false;                       // Bleed: a rebuy is only for the broke\n")
 sub("  var FREE_LIMITS = {", "  var SMALL_LIMITS = { min: 5, max: 250, sideMax: 25, badBeatMax: 5, enforced: true };\n  var FREE_LIMITS = {")
 sub("""    limits: function () {
       if (this.mode !== "campaign") return FREE_LIMITS;""", """    limits: function () {
@@ -777,7 +781,7 @@ sub("""        if (TT.on && TT.points) {
           var first = !TT.fun, sc = (TT.frame() && TT.frame().start_cash) || 1000;
           if (first) TT.knockOut();
           $("ov-gameover-sub").textContent = first
-            ? (TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
+            ? (TT.bleed && TT.max() ? "Broke, and all " + TT.max() + " rebuys are used." : TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
             : "Broke again. This is just for fun, so here's another $" + fmt(sc) + ".";
           $("ov-loan").textContent = "REBUY $" + fmt(sc) + " · JUST FOR FUN";
           $("ov-loan-terms").textContent = "keep playing any game · it won't count and you can't win";
@@ -2214,6 +2218,25 @@ assert h.count(_o) == 1
 h = h.replace(_o, """      var r = this.getRoom();
       return {
         min: this.getBankroll() < 1000 ? 5 : r.min, max: r.max, sideMax: r.sideMax,""")
+# ---- Bleed Week rebuys: broke with one left, a fresh stack that counts, right where you are (v2.62) ----
+_o = """        if (TT.on) {
+          var unpaid = TT.unpaid(), max = TT.max();"""
+assert h.count(_o) == 1
+h = h.replace(_o, """        if (TT.on && TT.bleed && credit) {
+          var left = TT.max() - TT.markers();
+          $("ov-gameover-sub").textContent = "Broke. You have " + left + " of " + TT.max() + " rebuys left this week.";
+          $("ov-loan").textContent = "REBUY · FRESH $" + fmt(MARKER_AMOUNT);
+          $("ov-loan-terms").textContent = "it counts · nothing to pay back · " + (left - 1) + " left after this";
+          $("ov-gameover").classList.add("on");
+          $("ov-loan").onclick = function () {
+            self.takeMarker();
+            $("ov-gameover").classList.remove("on");
+            if (onDone) onDone();
+          };
+          return true;
+        }
+        if (TT.on) {
+          var unpaid = TT.unpaid(), max = TT.max();""")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)

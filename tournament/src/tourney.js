@@ -1296,12 +1296,13 @@
       if (ol && b && isBleed(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · BLEED WEEK";
         ol.innerHTML =
-          "<li><b>$" + fmt((frame && +frame.start_cash) || 10000) + ", one wallet for every game,</b> and it has to last all week. No markers.</li>" +
+          "<li><b>$" + fmt((frame && +frame.start_cash) || 10000) + ", one wallet for every game,</b> and it has to last all week.</li>" +
+          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt((frame && +frame.marker_cash) || 10000) + ", up to 3 times. Nothing to pay back.</li>" +
           "<li><b>Every hour on the hour, your chips bleed 1%</b> of whatever you're holding, day and night, even with the app closed.</li>" +
           "<li><b>Don't play, and it bleeds faster:</b> 0.1% more for every hour in a row without a hand (1.1%, 1.2%, …), up to 2% at most. Play any hand and it's back to 1%.</li>" +
           "<li><b>Your bleed starts the first time you log in,</b> or Monday at midnight (24 hours in), whichever comes first. Join after that and you start with what your starting money has bled down to since Monday midnight.</li>" +
           "<li><b>Your money line shows the next bleed</b> and what it'll cost.</li>" +
-          "<li><b>Go broke and you're out.</b> You can rebuy $" + fmt((frame && +frame.start_cash) || 10000) + " and keep playing for fun, but you can't win.</li>" +
+          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt((frame && +frame.start_cash) || 10000) + " and keep playing for fun, but you can't win.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
       } else if (ol && b && isSmall(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · GEN POP WEEK";
@@ -2254,7 +2255,7 @@
         var pts = isPoints(rulesWeek === "next" ? nx : wk);
         var rw = rulesWeek === "next" ? nx : wk;
         var icons = pts ? ["💵", "🔁", "🎯", "🕛", "🏆", "🔥", "🙂"]
-          : isBleed(rw) ? ["💵", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
+          : isBleed(rw) ? ["💵", "🔁", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
           : isSmall(rw) ? ["💵", "🎲", "🪙", "🏛️", "📝", "💀", "🚫"]
           : ["💵", "🏆", "🔥", "📝", "📋", "📱"];
         [].forEach.call(ol.children, function (li, i) {
