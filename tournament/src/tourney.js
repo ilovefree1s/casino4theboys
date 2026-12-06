@@ -1696,13 +1696,8 @@
       if (isPoints(b.week)) return paintPoints(b, list, me);
       if (b.final) {
         if (tab === "day") {
-          var hiw = highs(lastWeekOf(b));
-          if (b.rows.length) list.appendChild(heading("WEEK " + (b.week_no - 1) + " · FINAL STANDINGS"));
-          b.rows.forEach(function (r, i) {
-            var t = hiw && hiw[r.name.toLowerCase()] ? "HIGHEST CASH $" + fmt(hiw[r.name.toLowerCase()]) : "";
-            list.appendChild(row(i + 1, r.name, t, moneyS(r.net), r.name.toLowerCase() === me));
-          });
-          if (!b.rows.length) list.appendChild(empty("No standings from last week."));
+          // last week's final standings, the way that week was scored (a points week shows its points)
+          return paintLast(b, list, me);
         } else {
           // a new week: everybody's name, no money until the first midnight
           var all = (roster || []).slice(), lv = isPoints(b.week) ? liveToday(b) : {};
