@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.60"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.61"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -771,7 +771,7 @@ sub("""    "chips": [
 # broke: under $5 in a Small Stack week; after the marker, out, and a $1,000 rebuy just for fun
 sub("""      var b = this.getBankroll(), g = this.getGoal();
       if (b < 25) {""", """      var b = this.getBankroll(), g = this.getGoal();
-      if (b < (TT.on && TT.small ? 5 : 25)) {""")
+      if (b < 5) {""")   # $5 chips come out under $1,000, so you are only broke under $5
 sub("""        if (TT.on && TT.points) {
           // points week: a busted game is a free rebuy, back to a fresh $10,000""", """        if (TT.on && (TT.small || TT.bleed) && (TT.fun || !credit)) {
           var first = !TT.fun, sc = (TT.frame() && TT.frame().start_cash) || 1000;
@@ -2206,6 +2206,14 @@ h = h.replace(_o, """  /** The tables a card's own menu shows right now (hidden 
     return out.length ? out : null;
   }
   function paintStage() {""")
+# ---- under $1,000 the $5 chip comes out and the minimum drops to $5, in every room and every week (v2.61) ----
+_o = """      var r = this.getRoom();
+      return {
+        min: r.min, max: r.max, sideMax: r.sideMax,"""
+assert h.count(_o) == 1
+h = h.replace(_o, """      var r = this.getRoom();
+      return {
+        min: this.getBankroll() < 1000 ? 5 : r.min, max: r.max, sideMax: r.sideMax,""")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)

@@ -5331,7 +5331,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.60</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.61</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -9305,7 +9305,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       if (TT.on && TT.small && this.getBankroll() < 5000) return SMALL_LIMITS;   // Small Stack: the Basement opens at $5,000
       var r = this.getRoom();
       return {
-        min: r.min, max: r.max, sideMax: r.sideMax,
+        min: this.getBankroll() < 1000 ? 5 : r.min, max: r.max, sideMax: r.sideMax,
         badBeatMax: r.badBeatMax, enforced: true
       };
     },
@@ -9499,7 +9499,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var self = this;
       if (this.mode !== "campaign") return false;
       var b = this.getBankroll(), g = this.getGoal();
-      if (b < (TT.on && TT.small ? 5 : 25)) {
+      if (b < 5) {
         // Broke in the campaign is a marker, not a free reset — until the
         // credit line is done, and then the campaign is too.
         var owed = self.getDebt(), credit = self.canTakeMarker();
