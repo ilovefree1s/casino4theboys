@@ -167,6 +167,7 @@
       store.set(k("fun.bankroll"), (frame && frame.start_cash) || 1000);
       store.set(k("fun.debt"), 0);
       store.setStr(k("fun.room"), "BASEMENT");
+      try { Shell.demoteIfBroke(); } catch (e) {}   // the new stack opens the room it can buy into
     };
     TT.markers = function () { return Math.round(store.get(k("markers"), 0)); };
     /** Markers still owed on: the campaign's rule, 3 at a time, paid back frees one. */
@@ -1552,6 +1553,7 @@
         } else if (s.out && !TT.points) { store.setStr(k("out"), "1"); refreshLane(); return showBoard(); }
         TT.on = true; TT.closed = false;
         Shell.mode = "campaign";
+        if (!TT.points) try { Shell.demoteIfBroke(); } catch (e) {}   // the room the stack can buy into, from the start
         Shell.showLobby();
         if (TT.bleed && typeof BleedFX !== "undefined" && store.getStr("ftt.bleedintro", "") !== s.week) {
           store.setStr("ftt.bleedintro", s.week);

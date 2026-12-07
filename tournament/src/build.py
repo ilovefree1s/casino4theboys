@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.62"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.63"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2237,6 +2237,15 @@ h = h.replace(_o, """        if (TT.on && TT.bleed && credit) {
         }
         if (TT.on) {
           var unpaid = TT.unpaid(), max = TT.max();""")
+# ---- a marker or rebuy opens the room the new stack can buy into, right away (v2.63) ----
+_o = """      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));
+      if (TT.on) TT.signMarker();
+    },"""
+assert h.count(_o) == 1
+h = h.replace(_o, """      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));
+      if (TT.on) TT.signMarker();
+      if (TT.on && TT.bleed) this.demoteIfBroke();   // a Bleed rebuy is a fresh stack: its room opens now
+    },""")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)
