@@ -5310,6 +5310,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   @keyframes bwBeat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.05); } 24% { transform: scale(1); } 36% { transform: scale(1.03); } }
   @keyframes bwFlick { 0%, 100% { opacity: 1; } 47% { opacity: .55; } 48% { opacity: 1; } 76% { opacity: .7; } 77% { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { #bw-intro.done .t { animation: none; } .bw-drips i { animation-duration: .01s !important; } }
+  /* the money line makes room for BLED OUT on the right instead of running under it */
+  html.bw .mm-lane.tourney:has(.tt-bled:not([hidden])) .tt-line { padding-right: 112px; line-height: 1.5; }
 </style>
 
 <!-- ================= MENU ================= -->
@@ -5331,7 +5333,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.64</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.65</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
