@@ -13,7 +13,7 @@
      Official rules (Nevada Gaming Control Board). As written they're hard on
      the dealer bet: about 13% house edge; Breakout ~18%, Super Tie ~18%,
      Pair Up ~16% (6 decks, from a 4M-hand run).
-     Campaign and Play Testing; the tournament hides it until its server lists it.
+     Campaign, Play Testing and the one-wallet tournament weeks (a points week hides it until its server lists it).
      ============================================================ */
   var BOE = (function () {
     var DECKS = 6;
@@ -495,7 +495,7 @@
       var show = Shell.show;
       Shell.show = function (name) {
         if (name === "bjmenu") {
-          var hide = typeof TT !== "undefined" && TT.on && !(TT.hasGame && TT.hasGame("Breakout Blackjack"));
+          var hide = typeof TT !== "undefined" && TT.on && TT.points && !(TT.hasGame && TT.hasGame("Breakout Blackjack"));
           $("bjm-breakout").style.display = hide ? "none" : "";
           $("bjm-sub").textContent = hide ? "THREE WAYS TO PLAY IT" : "FOUR WAYS TO PLAY IT";
         }
