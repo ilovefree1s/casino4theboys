@@ -1512,6 +1512,8 @@
         TT.points = isPoints(s.week);
         TT.small = s.mode === "small" || isSmall(s.week); TT.bleed = s.mode === "bleed" || isBleed(s.week); TT.fun = false;
         var local = store.getStr(k("dirty"), "");
+        // out on this phone but back in on the server (a rebuy given there): the server's wallet wins outright
+        if (!TT.points && !s.out && store.getStr(k("out"), "") === "1") local = "";
         if (TT.points) {
           rpc("c4tb_game_mine", { p_name: myName(), p_token: token() }).then(function (rows) {
             (rows || []).forEach(function (x) {

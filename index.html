@@ -5331,7 +5331,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.63</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.64</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -17235,6 +17235,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         TT.points = isPoints(s.week);
         TT.small = s.mode === "small" || isSmall(s.week); TT.bleed = s.mode === "bleed" || isBleed(s.week); TT.fun = false;
         var local = store.getStr(k("dirty"), "");
+        // out on this phone but back in on the server (a rebuy given there): the server's wallet wins outright
+        if (!TT.points && !s.out && store.getStr(k("out"), "") === "1") local = "";
         if (TT.points) {
           rpc("c4tb_game_mine", { p_name: myName(), p_token: token() }).then(function (rows) {
             (rows || []).forEach(function (x) {
