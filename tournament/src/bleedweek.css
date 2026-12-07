@@ -3,8 +3,8 @@
   /* the tournament box: dark red, dripping off its bottom edge */
   html.bw .mm-lane.tourney { --c: #E0142B !important; background: radial-gradient(130% 120% at 50% 0%, rgba(120,6,16,.55), rgba(18,2,4,.92) 60%) !important;
     border-color: rgba(224,20,43,.75) !important; box-shadow: 0 0 24px rgba(224,20,43,.28), inset 0 0 30px rgba(0,0,0,.6) !important; overflow: visible; z-index: 3; }
-  html.bw .mm-lane.tourney::before { content: ""; position: absolute; left: 10px; right: 10px; top: calc(100% - 5px); height: 24px; pointer-events: none; z-index: 1;
-    background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 34' preserveAspectRatio='none'%3E%3Cpath fill='%23B00A1C' d='M0 0h300v4c-6 0-7 3-8 9s-2 9-5 9-4-4-4-9-1-9-6-9h-22c-4 0-5 2-5 6s-1 14-4 14-4-10-4-14-1-6-6-6h-40c-4 0-5 3-5 8s-2 22-6 22-5-17-5-22-1-8-6-8H130c-4 0-5 2-5 5s-1 7-4 7-3-4-3-7-1-5-5-5H80c-4 0-5 3-5 9s-2 16-5 16-4-10-4-16-1-9-6-9H30c-4 0-5 2-5 5s-1 9-4 9-3-6-3-9-1-5-6-5H0z'/%3E%3C/svg%3E") center top / 100% 100% no-repeat;
+  html.bw .mm-lane.tourney::before { content: ""; position: absolute; left: 14px; right: 14px; top: calc(100% - 1px); height: 22px; pointer-events: none; z-index: 1;
+    background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 34' preserveAspectRatio='none'%3E%3Cpath fill='%23D3132A' d='M0 0h300v1.6c-6 0-7 3-8 9s-2 9-5 9-4-4-4-9-1-9-6-9h-22c-4 0-5 2-5 6s-1 14-4 14-4-10-4-14-1-6-6-6h-40c-4 0-5 3-5 8s-2 22-6 22-5-17-5-22-1-8-6-8H130c-4 0-5 2-5 5s-1 7-4 7-3-4-3-7-1-5-5-5H80c-4 0-5 3-5 9s-2 16-5 16-4-10-4-16-1-9-6-9H30c-4 0-5 2-5 5s-1 9-4 9-3-6-3-9-1-5-6-5H0z'/%3E%3C/svg%3E") center top / 100% 100% no-repeat;
     filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
   html.bw .mm-lane.tourney .mm-hdr .nm { font-family: "Nosifer", var(--display) !important; font-style: normal !important; color: #FF2A3D !important;
     letter-spacing: .02em; text-shadow: 0 0 12px rgba(224,20,43,.55), 0 2px 0 #3A0008; font-size: min(8.2vw, 33px) !important; white-space: nowrap; }
@@ -56,3 +56,4 @@
   @media (prefers-reduced-motion: reduce) { #bw-intro.done .t { animation: none; } .bw-drips i { animation-duration: .01s !important; } }
   /* the money line makes room for BLED OUT on the right instead of running under it */
   html.bw .mm-lane.tourney:has(.tt-bled:not([hidden])) .tt-line { padding-right: 112px; line-height: 1.5; }
+  html.bw .mm-lane.tourney > .edge { display: none; }   /* the side stripe ran straight past the rounded corners once the box stopped clipping */
