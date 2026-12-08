@@ -33,6 +33,23 @@
 
   var XmasTree = (function () {
     var el = null, st = null, busy = false, demo = false, demoTree = null;
+    /* A lump of coal: a dark, faceted rock with a little shine on its faces. */
+    var COAL = '<svg class="xt-lump" viewBox="0 0 64 56" aria-hidden="true">' +
+      '<defs><radialGradient id="xtc" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#4a4a50"/><stop offset=".45" stop-color="#1c1c20"/><stop offset="1" stop-color="#050506"/></radialGradient></defs>' +
+      '<path d="M9 30 L14 15 L27 7 L41 9 L53 17 L58 31 L52 45 L37 51 L20 49 L10 41 Z" fill="url(#xtc)" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M14 15 L27 7 L30 20 L19 26 Z" fill="#3a3a40" opacity=".9"/>' +
+      '<path d="M27 7 L41 9 L44 21 L30 20 Z" fill="#2c2c32"/>' +
+      '<path d="M41 9 L53 17 L50 27 L44 21 Z" fill="#232328"/>' +
+      '<path d="M19 26 L30 20 L44 21 L50 27 L45 37 L31 39 L21 36 Z" fill="#17171b"/>' +
+      '<path d="M9 30 L19 26 L21 36 L10 41 Z" fill="#202025"/>' +
+      '<path d="M21 36 L31 39 L37 51 L20 49 L10 41 Z" fill="#0d0d10"/>' +
+      '<path d="M31 39 L45 37 L52 45 L37 51 Z" fill="#111114"/>' +
+      '<path d="M50 27 L58 31 L52 45 L45 37 Z" fill="#0b0b0d"/>' +
+      '<path d="M17 18 L26 12 L28 17" fill="none" stroke="#9a9aa6" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>' +
+      '<path d="M31 12 L39 13" fill="none" stroke="#7d7d88" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>' +
+      '<circle cx="24" cy="30" r="1.1" fill="#8c8c98" opacity=".7"/><circle cx="38" cy="27" r=".9" fill="#8c8c98" opacity=".55"/><circle cx="46" cy="33" r=".8" fill="#777" opacity=".5"/>' +
+      "</svg>";
+
     function money(x) { return "$" + fmt(Math.max(0, Math.round(x || 0))); }
     function build() {
       if (el) return;
@@ -46,7 +63,7 @@
           '<div class="xt-grid" id="xt-grid"></div>' +
           '<div class="xt-msg" id="xt-msg"></div>' +
           '<button type="button" class="xt-bank" id="xt-bank">BANK IT</button>' +
-          '<div class="xt-key">🎁 money · ⬛ coal (3 and you lose today\'s presents) · <b>GRINCH</b> takes 10% of your wallet</div>' +
+          '<div class="xt-key">🎁 money · coal: 3 and you lose today\'s presents · <b>GRINCH</b> takes 10% of your wallet</div>' +
         "</div>";
       document.body.appendChild(el);
       el.querySelector("#xt-x").addEventListener("click", close);
@@ -61,7 +78,7 @@
       var hue = ["r", "g", "b", "gold", "w"][(i * 3 + Math.floor(i / 5) * 2 + (i % 3)) % 5];
       if (!c || !c.k) return '<button type="button" class="xt-p wrap ' + hue + '" data-i="' + i + '"' + (live ? "" : " disabled") + '><span class="rib"></span><span class="bow"></span></button>';
       var cls = "xt-p shown " + (c.k === "m" ? "cash" : c.k === "c" ? "coal" : "grinch") + (c.o ? " got" : " miss");
-      var face = c.k === "m" ? "$" + (c.a >= 1000 ? (c.a / 1000) + "K" : c.a) : c.k === "c" ? "⬛" : "GRINCH";
+      var face = c.k === "m" ? "$" + (c.a >= 1000 ? (c.a / 1000) + "K" : c.a) : c.k === "c" ? COAL : "GRINCH";
       return '<button type="button" class="' + cls + '" data-i="' + i + '" disabled>' + face + "</button>";
     }
     function paint() {
@@ -69,7 +86,7 @@
       var live = st.result === "open" && !busy;
       el.querySelector("#xt-day").textContent = demo ? "· PRACTICE" : "";
       el.querySelector("#xt-pend").textContent = money(st.pending);
-      var coal = ""; for (var i = 0; i < 3; i++) coal += '<span class="' + (i < st.coal ? "on" : "") + '">⬛</span>';
+      var coal = ""; for (var i = 0; i < 3; i++) coal += '<span class="' + (i < st.coal ? "on" : "") + '">' + COAL + "</span>";
       el.querySelector("#xt-coal").innerHTML = coal;
       el.querySelector("#xt-grid").innerHTML = st.cells.map(function (c, i) { return cellHtml(c, i, live); }).join("");
       var bank = el.querySelector("#xt-bank"), msg = el.querySelector("#xt-msg");
