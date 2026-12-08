@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.74"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.75"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -737,6 +737,7 @@ sub("      this.setDebt(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST));
 sub("      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n",
     "      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n"
     "      if (TT.on && (TT.small || TT.rb) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: its rebuys\n"
+    "      if (TT.on && TT.xmas) return false;                                                  // Christmas: no markers, no rebuys\n"
     "      if (TT.on && TT.rb && this.getBankroll() >= 5) return false;                       // Bleed: a rebuy is only for the broke\n")
 sub("  var FREE_LIMITS = {", "  var SMALL_LIMITS = { min: 5, max: 250, sideMax: 25, badBeatMax: 5, enforced: true };\n  var FREE_LIMITS = {")
 sub("""    limits: function () {
@@ -2260,6 +2261,27 @@ _o = """    var out = all.filter(function (v) { return v <= ceiling; });
 assert h.count(_o) == 1
 h = h.replace(_o, """    var out = all.filter(function (v) { return v <= ceiling && (v <= bankroll || v === all[0]); });   // nothing bigger than the stack
     return out.length ? out : [all[0]];""")
+# ---- Christmas Week: broke isn't out; the only way back is the day's tree (v2.75) ----
+_o = """        var owed = self.getDebt(), credit = self.canTakeMarker();
+        if (TT.on && (TT.small || TT.rb) && (TT.fun || !credit)) {"""
+assert h.count(_o) == 1
+h = h.replace(_o, """        var owed = self.getDebt(), credit = self.canTakeMarker();
+        if (TT.on && TT.xmas && !TT.fun) {
+          var opened = TT.treeOpenedToday && TT.treeOpenedToday();
+          $("ov-gameover-sub").textContent = opened
+            ? "Broke. You're still in the week, but today's tree is opened. A new one comes at midnight."
+            : "Broke. You're still in the week. Open today's tree and win your way back.";
+          $("ov-loan").textContent = opened ? "OK · SEE YOU AT MIDNIGHT" : "🎁 OPEN TODAY'S TREE";
+          $("ov-loan-terms").textContent = "no markers or rebuys this week · presents are the only way back";
+          $("ov-gameover").classList.add("on");
+          $("ov-loan").onclick = function () {
+            $("ov-gameover").classList.remove("on");
+            if (opened) { self.showMenu(); return; }
+            XmasTree.open(false, function () { if (self.getBankroll() >= 5) { if (onDone) onDone(); } else self.showMenu(); });
+          };
+          return true;
+        }
+        if (TT.on && (TT.small || TT.rb) && (TT.fun || !credit)) {""")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)

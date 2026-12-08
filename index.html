@@ -5402,7 +5402,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.74</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.75</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -9424,6 +9424,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
     canTakeMarker: function () {
       if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;
       if (TT.on && (TT.small || TT.rb) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: its rebuys
+      if (TT.on && TT.xmas) return false;                                                  // Christmas: no markers, no rebuys
       if (TT.on && TT.rb && this.getBankroll() >= 5) return false;                       // Bleed: a rebuy is only for the broke
       return this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST) <= DEBT_CEILING;
     },
@@ -9580,6 +9581,21 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         // Broke in the campaign is a marker, not a free reset — until the
         // credit line is done, and then the campaign is too.
         var owed = self.getDebt(), credit = self.canTakeMarker();
+        if (TT.on && TT.xmas && !TT.fun) {
+          var opened = TT.treeOpenedToday && TT.treeOpenedToday();
+          $("ov-gameover-sub").textContent = opened
+            ? "Broke. You're still in the week, but today's tree is opened. A new one comes at midnight."
+            : "Broke. You're still in the week. Open today's tree and win your way back.";
+          $("ov-loan").textContent = opened ? "OK · SEE YOU AT MIDNIGHT" : "🎁 OPEN TODAY'S TREE";
+          $("ov-loan-terms").textContent = "no markers or rebuys this week · presents are the only way back";
+          $("ov-gameover").classList.add("on");
+          $("ov-loan").onclick = function () {
+            $("ov-gameover").classList.remove("on");
+            if (opened) { self.showMenu(); return; }
+            XmasTree.open(false, function () { if (self.getBankroll() >= 5) { if (onDone) onDone(); } else self.showMenu(); });
+          };
+          return true;
+        }
         if (TT.on && (TT.small || TT.rb) && (TT.fun || !credit)) {
           var first = !TT.fun, sc = (TT.frame() && TT.frame().start_cash) || 1000;
           if (first) TT.knockOut();
@@ -13508,7 +13524,8 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         if (b && !b.disabled) act("open", +b.getAttribute("data-i"));
       });
     }
-    function close() { if (el) el.classList.remove("on"); if (typeof TT !== "undefined" && TT.treeClosed) TT.treeClosed(); }
+    var after = null;
+    function close() { if (el) el.classList.remove("on"); if (typeof TT !== "undefined" && TT.treeClosed) TT.treeClosed(); var f = after; after = null; if (f) f(); }
     function cellHtml(c, i, live) {
       var hues = ["r", "g", "b", "gold", "w", "p"], hue = hues[(i * 7 + Math.floor(i / 5) * 3) % 6];
       var rib = hue === "gold" || hue === "w" ? "#E02A3A" : hue === "r" ? "#F4EFE4" : "#FFD24D";
@@ -13568,8 +13585,9 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         else { el.querySelector("#xt-msg").textContent = j && j.error === "out" ? "You're out for the week, so no presents." : "Couldn't reach the server. Try again."; paint(); }
       }, function () { busy = false; el.querySelector("#xt-msg").textContent = "Couldn't reach the server. Try again."; paint(); });
     }
-    function open(practice) {
+    function open(practice, then) {
       build();
+      after = then || null;
       demo = !!practice;
       el.classList.add("on");
       if (demo) { demoDeal(); st = demoView(); paint(); return; }
@@ -16174,6 +16192,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       });
     };
     TT.treeClosed = function () { refreshLane(); };
+    TT.treeOpenedToday = function () { return !!treeDone && !!board && treeDone === String(board.day); };
     TT.markers = function () { return Math.round(store.get(k("markers"), 0)); };
     /** Markers still owed on: the campaign's rule, 3 at a time, paid back frees one. */
     TT.unpaid = function () { return Math.ceil(Math.max(0, store.get(k("debt"), 0)) / ((frame && frame.marker_owed) || 7500)); };
@@ -16335,7 +16354,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       try { var nd = new Date((frame && frame.week) + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nextWk = nd.toISOString().slice(0, 10); } catch (e) {}
       $("tt-over-big").textContent = "THE WEEK IS OVER";
       $("tt-over-sub").textContent = isXmas(nextWk)
-        ? "Midnight Saturday. The board is final. Next up is Christmas Week: $10,000, 3 rebuys, and a tree of presents every day."
+        ? "Midnight Saturday. The board is final. Next up is Christmas Week: one $10,000 wallet, and a tree of presents every day."
         : isBleed(nextWk)
         ? "Midnight Saturday. The board is final. Next up is Bleed Week: $5,000, and it bleeds every hour."
         : isSmall(nextWk)
@@ -17313,13 +17332,12 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         var xf = frame && String(frame.week) === String(b.week) ? frame : null, xsc = (xf && +xf.start_cash) || 10000, xmc = (xf && +xf.marker_cash) || 10000;
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · CHRISTMAS WEEK";
         ol.innerHTML =
-          "<li><b>$" + fmt(xsc) + ", one wallet for every game,</b> and it has to last all week.</li>" +
-          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt(xmc) + ", up to 3 times. Nothing to pay back.</li>" +
+          "<li><b>$" + fmt(xsc) + ", one wallet for every game,</b> and it has to last all week. No markers, no rebuys.</li>" +
           "<li><b>Every day you get a tree of 25 presents.</b> Tap them open one at a time: money adds up, and you bank it whenever you like.</li>" +
           "<li><b>Coal:</b> the 3rd lump loses everything you opened that day.</li>" +
           "<li><b>The Grinch:</b> what you'd opened is yours, then he steals 10% of your whole wallet and the tree's done.</li>" +
-          "<li><b>New tree every midnight.</b> Miss a day and that tree's gone.</li>" +
-          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt(xsc) + " and keep playing for fun, but you can't win, and no more trees.</li>" +
+          "<li><b>New tree every midnight.</b> Miss a day and that tree's gone, so log in every day.</li>" +
+          "<li><b>Broke isn't out.</b> Open your tree to win money back. If today's is already opened, the next one comes at midnight.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
       } else if (ol && b && isBleed(b.week)) {
         var bf = frame && String(frame.week) === String(b.week) ? frame : null, bsc = (bf && +bf.start_cash) || 10000, bmc = (bf && +bf.marker_cash) || 10000;
@@ -17539,7 +17557,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         TT.day = s.daily ? s.day : "";
         TT.points = isPoints(s.week);
         TT.small = s.mode === "small" || isSmall(s.week); TT.bleed = s.mode === "bleed" || isBleed(s.week); TT.fun = false;
-        TT.xmas = s.mode === "xmas" || isXmas(s.week); TT.rb = TT.bleed || TT.xmas;
+        TT.xmas = s.mode === "xmas" || isXmas(s.week); TT.rb = TT.bleed;   // Christmas: no rebuys
         var local = store.getStr(k("dirty"), "");
         // out on this phone but back in on the server (a rebuy given there): the server's wallet wins outright
         if (!TT.points && !s.out && store.getStr(k("out"), "") === "1") local = "";
@@ -18309,7 +18327,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         var pts = isPoints(rulesWeek === "next" ? nx : wk);
         var rw = rulesWeek === "next" ? nx : wk;
         var icons = pts ? ["💵", "🔁", "🎯", "🕛", "🏆", "🔥", "🙂"]
-          : isXmas(rw) ? ["💵", "🔁", "🎁", "⬛", "💚", "🕛", "💀", "🚫"]
+          : isXmas(rw) ? ["💵", "🎁", "⬛", "💚", "🕛", "💸", "🚫"]
           : isBleed(rw) ? ["💵", "🔁", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
           : isSmall(rw) ? ["💵", "🎲", "🪙", "🏛️", "📝", "💀", "🚫"]
           : ["💵", "🏆", "🔥", "📝", "📋", "📱"];

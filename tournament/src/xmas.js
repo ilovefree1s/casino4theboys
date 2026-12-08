@@ -112,7 +112,8 @@
         if (b && !b.disabled) act("open", +b.getAttribute("data-i"));
       });
     }
-    function close() { if (el) el.classList.remove("on"); if (typeof TT !== "undefined" && TT.treeClosed) TT.treeClosed(); }
+    var after = null;
+    function close() { if (el) el.classList.remove("on"); if (typeof TT !== "undefined" && TT.treeClosed) TT.treeClosed(); var f = after; after = null; if (f) f(); }
     function cellHtml(c, i, live) {
       var hues = ["r", "g", "b", "gold", "w", "p"], hue = hues[(i * 7 + Math.floor(i / 5) * 3) % 6];
       var rib = hue === "gold" || hue === "w" ? "#E02A3A" : hue === "r" ? "#F4EFE4" : "#FFD24D";
@@ -172,8 +173,9 @@
         else { el.querySelector("#xt-msg").textContent = j && j.error === "out" ? "You're out for the week, so no presents." : "Couldn't reach the server. Try again."; paint(); }
       }, function () { busy = false; el.querySelector("#xt-msg").textContent = "Couldn't reach the server. Try again."; paint(); });
     }
-    function open(practice) {
+    function open(practice, then) {
       build();
+      after = then || null;
       demo = !!practice;
       el.classList.add("on");
       if (demo) { demoDeal(); st = demoView(); paint(); return; }

@@ -185,6 +185,7 @@
       });
     };
     TT.treeClosed = function () { refreshLane(); };
+    TT.treeOpenedToday = function () { return !!treeDone && !!board && treeDone === String(board.day); };
     TT.markers = function () { return Math.round(store.get(k("markers"), 0)); };
     /** Markers still owed on: the campaign's rule, 3 at a time, paid back frees one. */
     TT.unpaid = function () { return Math.ceil(Math.max(0, store.get(k("debt"), 0)) / ((frame && frame.marker_owed) || 7500)); };
@@ -346,7 +347,7 @@
       try { var nd = new Date((frame && frame.week) + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nextWk = nd.toISOString().slice(0, 10); } catch (e) {}
       $("tt-over-big").textContent = "THE WEEK IS OVER";
       $("tt-over-sub").textContent = isXmas(nextWk)
-        ? "Midnight Saturday. The board is final. Next up is Christmas Week: $10,000, 3 rebuys, and a tree of presents every day."
+        ? "Midnight Saturday. The board is final. Next up is Christmas Week: one $10,000 wallet, and a tree of presents every day."
         : isBleed(nextWk)
         ? "Midnight Saturday. The board is final. Next up is Bleed Week: $5,000, and it bleeds every hour."
         : isSmall(nextWk)
@@ -1324,13 +1325,12 @@
         var xf = frame && String(frame.week) === String(b.week) ? frame : null, xsc = (xf && +xf.start_cash) || 10000, xmc = (xf && +xf.marker_cash) || 10000;
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · CHRISTMAS WEEK";
         ol.innerHTML =
-          "<li><b>$" + fmt(xsc) + ", one wallet for every game,</b> and it has to last all week.</li>" +
-          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt(xmc) + ", up to 3 times. Nothing to pay back.</li>" +
+          "<li><b>$" + fmt(xsc) + ", one wallet for every game,</b> and it has to last all week. No markers, no rebuys.</li>" +
           "<li><b>Every day you get a tree of 25 presents.</b> Tap them open one at a time: money adds up, and you bank it whenever you like.</li>" +
           "<li><b>Coal:</b> the 3rd lump loses everything you opened that day.</li>" +
           "<li><b>The Grinch:</b> what you'd opened is yours, then he steals 10% of your whole wallet and the tree's done.</li>" +
-          "<li><b>New tree every midnight.</b> Miss a day and that tree's gone.</li>" +
-          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt(xsc) + " and keep playing for fun, but you can't win, and no more trees.</li>" +
+          "<li><b>New tree every midnight.</b> Miss a day and that tree's gone, so log in every day.</li>" +
+          "<li><b>Broke isn't out.</b> Open your tree to win money back. If today's is already opened, the next one comes at midnight.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
       } else if (ol && b && isBleed(b.week)) {
         var bf = frame && String(frame.week) === String(b.week) ? frame : null, bsc = (bf && +bf.start_cash) || 10000, bmc = (bf && +bf.marker_cash) || 10000;
@@ -1550,7 +1550,7 @@
         TT.day = s.daily ? s.day : "";
         TT.points = isPoints(s.week);
         TT.small = s.mode === "small" || isSmall(s.week); TT.bleed = s.mode === "bleed" || isBleed(s.week); TT.fun = false;
-        TT.xmas = s.mode === "xmas" || isXmas(s.week); TT.rb = TT.bleed || TT.xmas;
+        TT.xmas = s.mode === "xmas" || isXmas(s.week); TT.rb = TT.bleed;   // Christmas: no rebuys
         var local = store.getStr(k("dirty"), "");
         // out on this phone but back in on the server (a rebuy given there): the server's wallet wins outright
         if (!TT.points && !s.out && store.getStr(k("out"), "") === "1") local = "";
@@ -2320,7 +2320,7 @@
         var pts = isPoints(rulesWeek === "next" ? nx : wk);
         var rw = rulesWeek === "next" ? nx : wk;
         var icons = pts ? ["💵", "🔁", "🎯", "🕛", "🏆", "🔥", "🙂"]
-          : isXmas(rw) ? ["💵", "🔁", "🎁", "⬛", "💚", "🕛", "💀", "🚫"]
+          : isXmas(rw) ? ["💵", "🎁", "⬛", "💚", "🕛", "💸", "🚫"]
           : isBleed(rw) ? ["💵", "🔁", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
           : isSmall(rw) ? ["💵", "🎲", "🪙", "🏛️", "📝", "💀", "🚫"]
           : ["💵", "🏆", "🔥", "📝", "📋", "📱"];
