@@ -99,7 +99,7 @@
             '<span><span class="xt-mini">' + COAL + '</span> Coal: the 3rd one loses everything you opened today.</span>' +
             '<span><img class="xt-mini" src="' + GRINCH_IMG + '" alt=""> The Grinch: you keep what you opened, then he steals 10% of your wallet.</span>' +
             '<span>🌙 One tree a day. A new one comes at midnight.</span></div>' +
-          '<div class="xt-stat"><div><i>OPENED TODAY</i><b id="xt-pend">$0</b></div><div class="xt-coal" id="xt-coal"></div></div>' +
+          '<div class="xt-stat"><div><i>OPENED TODAY</i><b id="xt-pend">$0</b></div><div class="xt-odds" id="xt-odds"></div><div class="xt-coal" id="xt-coal"></div></div>' +
           '<div class="xt-grid" id="xt-grid"></div>' +
           '<div class="xt-msg" id="xt-msg"></div>' +
           '<button type="button" class="xt-bank" id="xt-bank">BANK IT</button>' +
@@ -129,6 +129,10 @@
       el.querySelector("#xt-pend").textContent = money(st.pending);
       var coal = ""; for (var i = 0; i < 3; i++) coal += '<span class="' + (i < st.coal ? "on" : "") + '">' + COAL + "</span>";
       el.querySelector("#xt-coal").innerHTML = coal;
+      // the chance the next present is a Grinch: the 2 Grinches among the presents still wrapped
+      var shut = st.cells.filter(function (c) { return !c.k; }).length, odds = el.querySelector("#xt-odds");
+      if (st.result === "open" && shut > 0) odds.innerHTML = '<img class="xt-mini" src="' + GRINCH_IMG + '" alt=""><b>' + Math.round(200 / shut) + "%</b><i>NEXT TAP</i>";
+      else odds.innerHTML = "";
       el.querySelector("#xt-grid").innerHTML = st.cells.map(function (c, i) { return cellHtml(c, i, live); }).join("");
       var bank = el.querySelector("#xt-bank"), msg = el.querySelector("#xt-msg");
       bank.hidden = st.result !== "open";
