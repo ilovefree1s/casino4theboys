@@ -82,10 +82,12 @@
     var BLEED_WEEKS = { "2026-12-06": 1 };
     function isBleed(week) { return !!BLEED_WEEKS[String(week || "")]; }
     /** A week played on one stack you can go out of (Gen Pop, Bleed): out means playing on just for fun. */
-    function isStack(week) { return isSmall(week) || isBleed(week); }
+    var XMAS_WEEKS = { "2026-12-20": 1 };
+    function isXmas(week) { return !!XMAS_WEEKS[String(week || "")]; }
+    function isStack(week) { return isSmall(week) || isBleed(week) || isXmas(week); }
     function sundayOf(day) { var t = Date.parse(day + "T12:00:00Z"); return new Date(t - new Date(t).getUTCDay() * 86400000).toISOString().slice(0, 10); }
     function isPoints(week) { return !!week && String(week) >= POINTS_FROM && !isStack(week); }
-    TT.small = false; TT.bleed = false; TT.fun = false;
+    TT.small = false; TT.bleed = false; TT.xmas = false; TT.rb = false; TT.fun = false;   // rb: a week with rebuys (Bleed, Christmas)
     TT.points = false;
     function gslug(g) { return String(g || "lobby").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
     /** A game's points for a day, 1-3: the same sum the server does. */
@@ -169,6 +171,20 @@
       store.setStr(k("fun.room"), "BASEMENT");
       try { Shell.demoteIfBroke(); } catch (e) {}   // the new stack opens the room it can buy into
     };
+    /* Christmas Week's tree: the server deals and scores it; whatever it changes in the wallet
+       comes back as a delta, added here too so the next sync agrees with it. */
+    var treeDone = "";
+    TT.tree = function (what, idx) {
+      return rpc("c4tb_tree", { p_name: myName(), p_token: token(), p_act: what, p_idx: idx == null ? null : idx }).then(function (j) {
+        if (j && j.ok) {
+          var dl = Math.round(+j.delta || 0);
+          if (dl) { store.set(k("bankroll"), Math.max(0, Math.round(store.get(k("bankroll"), j.cash - dl)) + dl)); try { if (TT.on && !TT.fun) Shell.setBankroll(Shell.getBankroll()); } catch (e) {} TT.changed(true); }
+          if (j.result && j.result !== "open") treeDone = String(j.day || "");
+        }
+        return j;
+      });
+    };
+    TT.treeClosed = function () { refreshLane(); };
     TT.markers = function () { return Math.round(store.get(k("markers"), 0)); };
     /** Markers still owed on: the campaign's rule, 3 at a time, paid back frees one. */
     TT.unpaid = function () { return Math.ceil(Math.max(0, store.get(k("debt"), 0)) / ((frame && frame.marker_owed) || 7500)); };
@@ -329,7 +345,9 @@
       var nextWk = "";
       try { var nd = new Date((frame && frame.week) + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nextWk = nd.toISOString().slice(0, 10); } catch (e) {}
       $("tt-over-big").textContent = "THE WEEK IS OVER";
-      $("tt-over-sub").textContent = isBleed(nextWk)
+      $("tt-over-sub").textContent = isXmas(nextWk)
+        ? "Midnight Saturday. The board is final. Next up is Christmas Week: $10,000, 3 rebuys, and a tree of presents every day."
+        : isBleed(nextWk)
         ? "Midnight Saturday. The board is final. Next up is Bleed Week: $5,000, and it bleeds every hour."
         : isSmall(nextWk)
         ? "Midnight Saturday. The board is final. Next up is Gen Pop Week: $1,000 for every game, and it has to last all week."
@@ -721,6 +739,13 @@
       var b = board, me = myName();
       if (!b) return;
       if (typeof BleedFX !== "undefined") BleedFX.theme(b.status === "live" && isBleed(b.week));
+      if (typeof XmasFX !== "undefined") XmasFX.theme(b.status === "live" && isXmas(b.week));
+      var tb = $("tt-tree");
+      if (tb) {
+        var y = b.me, treeOn = b.status === "live" && isXmas(b.week) && !!me && !(y && y.out);
+        tb.hidden = !treeOn;
+        if (treeOn) { tb.textContent = treeDone === b.day ? "🎄 TODAY'S TREE · OPENED" : "🎁 OPEN TODAY'S TREE"; tb.classList.toggle("done", treeDone === b.day); }
+      }
       if (b.status === "upcoming") {
         $("tt-tag").textContent = "WEEK 1 · " + b.players.length + " SIGNED UP";
         return laneSay("STARTS SUNDAY 12:00 AM · IN " + left(b.starts_at),
@@ -735,7 +760,7 @@
       else if (b.status === "live" && !$("tt-rules").classList.contains("on")) {
         // next week is Gen Pop Week: say so once, the first time the app is opened before it starts
         var nx = ""; try { var nd = new Date(b.week + "T12:00:00Z"); nd.setUTCDate(nd.getUTCDate() + 7); nx = nd.toISOString().slice(0, 10); } catch (e) {}
-        var nk = "ftt.nextnote." + nx + (isBleed(nx) ? ".bleed" : ".small"); if (isStack(nx) && !store.getStr(nk, "")) { store.setStr(nk, "1"); showNext(nx); }
+        var nk = "ftt.nextnote." + nx + (isXmas(nx) ? ".xmas" : isBleed(nx) ? ".bleed" : ".small"); if (isStack(nx) && !store.getStr(nk, "")) { store.setStr(nk, "1"); showNext(nx); }
       }
       var you = b.me, rank = 0;
       if (!b.final) b.rows.forEach(function (r, i) { if (me && r.name.toLowerCase() === me.toLowerCase()) rank = i + 1; });
@@ -1275,7 +1300,7 @@
     /** A heads-up about next week's rules, on the same sheet. */
     function showNext(nx) {
       setRules({ week: nx });
-      $("tt-rules-head").textContent = isBleed(nx) ? "BLEED WEEK" : "GEN POP WEEK";
+      $("tt-rules-head").textContent = isXmas(nx) ? "CHRISTMAS WEEK" : isBleed(nx) ? "BLEED WEEK" : "GEN POP WEEK";
       $("tt-rules-sub").textContent = "NEXT WEEK · STARTS SUNDAY 12:00 AM EASTERN";
       $("tt-rules-ok").textContent = "GOT IT";
       $("tt-rules").classList.add("on");
@@ -1294,7 +1319,18 @@
       b = b || board;
       var ol = document.querySelector("#tt-rules .tt-rlist");
       if (ol && RULES_DAILY === null) RULES_DAILY = { list: ol.innerHTML, sub: $("tt-rules-sub").textContent };
-      if (ol && b && isBleed(b.week)) {
+      if (ol && b && isXmas(b.week)) {
+        $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · CHRISTMAS WEEK";
+        ol.innerHTML =
+          "<li><b>$" + fmt((frame && +frame.start_cash) || 10000) + ", one wallet for every game,</b> and it has to last all week.</li>" +
+          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt((frame && +frame.marker_cash) || 10000) + ", up to 3 times. Nothing to pay back.</li>" +
+          "<li><b>Every day you get a tree of 25 presents.</b> Tap them open one at a time: money adds up, and you bank it whenever you like.</li>" +
+          "<li><b>Coal:</b> the 3rd lump loses everything you opened that day.</li>" +
+          "<li><b>The Grinch:</b> what you'd opened is yours, then he steals 10% of your whole wallet and the tree's done.</li>" +
+          "<li><b>New tree every midnight.</b> Miss a day and that tree's gone.</li>" +
+          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt((frame && +frame.start_cash) || 10000) + " and keep playing for fun, but you can't win, and no more trees.</li>" +
+          "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
+      } else if (ol && b && isBleed(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · BLEED WEEK";
         ol.innerHTML =
           "<li><b>$" + fmt((frame && +frame.start_cash) || 10000) + ", one wallet for every game,</b> and it has to last all week.</li>" +
@@ -1511,6 +1547,7 @@
         TT.day = s.daily ? s.day : "";
         TT.points = isPoints(s.week);
         TT.small = s.mode === "small" || isSmall(s.week); TT.bleed = s.mode === "bleed" || isBleed(s.week); TT.fun = false;
+        TT.xmas = s.mode === "xmas" || isXmas(s.week); TT.rb = TT.bleed || TT.xmas;
         var local = store.getStr(k("dirty"), "");
         // out on this phone but back in on the server (a rebuy given there): the server's wallet wins outright
         if (!TT.points && !s.out && store.getStr(k("out"), "") === "1") local = "";
@@ -1547,7 +1584,7 @@
           store.set(k("bledAt"), hourNow());
           store.set(k("playedAt"), s.played_at ? Math.floor(Date.parse(s.played_at) / HOUR) : hourNow());
         }
-        if (s.out && (TT.small || TT.bleed)) {
+        if (s.out && (TT.small || TT.bleed || TT.xmas)) {
           // out of Small Stack Week: the score is locked, and the tables are there to play for fun
           store.setStr(k("out"), "1");
           TT.fun = true;
@@ -1692,7 +1729,7 @@
 
       // the first tab is yesterday's day, or last week's final standings until this week has a midnight
       var dayBtn = document.querySelector('#tt-tabs [data-t="day"]'), wkBtn = document.querySelector('#tt-tabs [data-t="week"]');
-      if (dayBtn) dayBtn.textContent = isPoints(b.week) || isBleed(b.week) ? "TODAY" : b.final ? "LAST WEEK" : "YESTERDAY";
+      if (dayBtn) dayBtn.textContent = isPoints(b.week) || isBleed(b.week) || isXmas(b.week) ? "TODAY" : b.final ? "LAST WEEK" : "YESTERDAY";
       if (wkBtn) wkBtn.textContent = isPoints(b.week) ? "THIS WEEK" : "THE WEEK";
       champ.classList.toggle("on", tab === "last");
       if (tab === "last") return paintLast(b, list, me);
@@ -1701,6 +1738,7 @@
       if (tab === "msgs") return paintMsgs(list);
       if (isPoints(b.week)) return paintPoints(b, list, me);
       if (isBleed(b.week) && tab === "day") return paintBleedToday(b, list, me);
+      if (isXmas(b.week) && tab === "day") return paintXmasToday(b, list, me);
       if (b.final) {
         if (tab === "day") {
           // last week's final standings, the way that week was scored (a points week shows its points)
@@ -1770,6 +1808,23 @@
     }
     // the points week: standings by points, a game's winners by day
     var pointsCache = {}, winnersCache = {};
+    /* Christmas Week's TODAY tab: what everyone's tree gave them today. */
+    var treeBoard = null, treeAt = 0, treeAsk = null;
+    function paintXmasToday(b, list, me) {
+      if (!treeAsk && (!treeBoard || Date.now() - treeAt > 30000)) {
+        treeAsk = rpc("c4tb_tree_board", { p_day: b.day || b.today }).then(function (j) { treeBoard = Array.isArray(j) ? j : []; },
+          function () { treeBoard = treeBoard || []; }).then(function () { treeAt = Date.now(); treeAsk = null; if (tab === "day") paintBoard(); });
+      }
+      if (!treeBoard) { list.appendChild(empty("Loading…")); return; }
+      list.appendChild(heading("TODAY'S TREES"));
+      if (!treeBoard.length) { list.appendChild(empty("Nobody's opened a tree yet today.")); return; }
+      treeBoard.forEach(function (r, i) {
+        var n = (+r.banked || 0) - (+r.stolen || 0);
+        var what = r.result === "banked" ? "BANKED" : r.result === "coaled" ? "3 COAL · LOST IT" : r.result === "grinched" ? "GRINCH STOLE $" + fmt(+r.stolen || 0)
+          : "OPENING · " + r.opened + " OF 25 · " + r.coal + " COAL";
+        list.appendChild(row(i + 1, r.name, what, (n > 0 ? "+$" : n < 0 ? "−$" : "$") + fmt(Math.abs(n)), String(r.name).toLowerCase() === me));
+      });
+    }
     /* Bleed Week's TODAY tab: everyone's money right now and what they've bled out, fresh from the server. */
     var bleedBoard = null, bleedAt = 0, bleedAsk = null;
     function paintBleedToday(b, list, me) {
@@ -2259,6 +2314,7 @@
         var pts = isPoints(rulesWeek === "next" ? nx : wk);
         var rw = rulesWeek === "next" ? nx : wk;
         var icons = pts ? ["💵", "🔁", "🎯", "🕛", "🏆", "🔥", "🙂"]
+          : isXmas(rw) ? ["💵", "🔁", "🎁", "⬛", "💚", "🕛", "💀", "🚫"]
           : isBleed(rw) ? ["💵", "🔁", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
           : isSmall(rw) ? ["💵", "🎲", "🪙", "🏛️", "📝", "💀", "🚫"]
           : ["💵", "🏆", "🔥", "📝", "📋", "📱"];

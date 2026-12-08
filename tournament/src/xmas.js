@@ -1,0 +1,136 @@
+  /* ============================================================
+     CHRISTMAS WEEK — the dressing (snow on the menu, lights on the tournament
+     box) and the daily TREE: 25 wrapped presents, like Mines. Money adds up and
+     you bank it when you like; the 3rd coal loses the day's presents; a Grinch
+     banks what you've opened and then takes 10% of your wallet. The server
+     deals each player's tree and keeps the score, so a reload can't reroll it.
+     #xmas on the address opens a practice tree that touches no money.
+     ============================================================ */
+  var XmasFX = (function () {
+    var on = false, snowEl = null;
+    function theme(x) {
+      x = !!x;
+      if (x === on) return;
+      on = x;
+      document.documentElement.classList.toggle("xm", on);
+      if (on && !snowEl) {
+        snowEl = document.createElement("div");
+        snowEl.className = "xm-snow"; snowEl.setAttribute("aria-hidden", "true");
+        var h = "";
+        for (var i = 0; i < 36; i++) {
+          var x0 = Math.random() * 100, sz = 2 + Math.random() * 4, dur = 7 + Math.random() * 9, dl = -Math.random() * dur, dr = (Math.random() * 40 - 20);
+          h += '<i style="left:' + x0.toFixed(1) + "%;width:" + sz.toFixed(1) + "px;height:" + sz.toFixed(1) + "px;animation-duration:" + dur.toFixed(1) +
+               "s;animation-delay:" + dl.toFixed(1) + "s;--dx:" + dr.toFixed(0) + 'px"></i>';
+        }
+        snowEl.innerHTML = h;
+        var menu = document.getElementById("screen-menu");
+        (menu || document.body).appendChild(snowEl);
+      }
+      if (snowEl) snowEl.hidden = !on;
+    }
+    return { theme: theme };
+  })();
+
+  var XmasTree = (function () {
+    var el = null, st = null, busy = false, demo = false, demoTree = null;
+    function money(x) { return "$" + fmt(Math.max(0, Math.round(x || 0))); }
+    function build() {
+      if (el) return;
+      el = document.createElement("div");
+      el.id = "xt"; el.className = "xt";
+      el.innerHTML =
+        '<div class="xt-card">' +
+          '<div class="xt-top"><div class="xt-ttl">🎄 YOUR TREE <span id="xt-day"></span></div><button type="button" class="xt-x" id="xt-x" aria-label="Close">✕</button></div>' +
+          '<div class="xt-sub" id="xt-sub">Open presents. Stop whenever you like and bank it.</div>' +
+          '<div class="xt-stat"><div><i>OPENED TODAY</i><b id="xt-pend">$0</b></div><div class="xt-coal" id="xt-coal"></div></div>' +
+          '<div class="xt-grid" id="xt-grid"></div>' +
+          '<div class="xt-msg" id="xt-msg"></div>' +
+          '<button type="button" class="xt-bank" id="xt-bank">BANK IT</button>' +
+          '<div class="xt-key">🎁 money · ⬛ coal (3 and you lose today\'s presents) · <b>GRINCH</b> takes 10% of your wallet</div>' +
+        "</div>";
+      document.body.appendChild(el);
+      el.querySelector("#xt-x").addEventListener("click", close);
+      el.querySelector("#xt-bank").addEventListener("click", function () { act("bank"); });
+      el.querySelector("#xt-grid").addEventListener("click", function (ev) {
+        var b = ev.target.closest(".xt-p");
+        if (b && !b.disabled) act("open", +b.getAttribute("data-i"));
+      });
+    }
+    function close() { if (el) el.classList.remove("on"); if (typeof TT !== "undefined" && TT.treeClosed) TT.treeClosed(); }
+    function cellHtml(c, i, live) {
+      var hue = ["r", "g", "b", "gold", "w"][(i * 3 + Math.floor(i / 5) * 2 + (i % 3)) % 5];
+      if (!c || !c.k) return '<button type="button" class="xt-p wrap ' + hue + '" data-i="' + i + '"' + (live ? "" : " disabled") + '><span class="rib"></span><span class="bow"></span></button>';
+      var cls = "xt-p shown " + (c.k === "m" ? "cash" : c.k === "c" ? "coal" : "grinch") + (c.o ? " got" : " miss");
+      var face = c.k === "m" ? "$" + (c.a >= 1000 ? (c.a / 1000) + "K" : c.a) : c.k === "c" ? "⬛" : "GRINCH";
+      return '<button type="button" class="' + cls + '" data-i="' + i + '" disabled>' + face + "</button>";
+    }
+    function paint() {
+      if (!st) return;
+      var live = st.result === "open" && !busy;
+      el.querySelector("#xt-day").textContent = demo ? "· PRACTICE" : "";
+      el.querySelector("#xt-pend").textContent = money(st.pending);
+      var coal = ""; for (var i = 0; i < 3; i++) coal += '<span class="' + (i < st.coal ? "on" : "") + '">⬛</span>';
+      el.querySelector("#xt-coal").innerHTML = coal;
+      el.querySelector("#xt-grid").innerHTML = st.cells.map(function (c, i) { return cellHtml(c, i, live); }).join("");
+      var bank = el.querySelector("#xt-bank"), msg = el.querySelector("#xt-msg");
+      bank.hidden = st.result !== "open";
+      bank.disabled = busy || !(st.pending > 0);
+      bank.textContent = st.pending > 0 ? "BANK " + money(st.pending) : "BANK IT";
+      msg.className = "xt-msg";
+      if (st.result === "banked") { msg.textContent = "Banked " + money(st.banked) + ". Come back tomorrow for a new tree."; msg.classList.add("win"); }
+      else if (st.result === "coaled") { msg.textContent = "Third coal. Today's presents are gone. New tree tomorrow."; msg.classList.add("lose"); }
+      else if (st.result === "grinched") { msg.textContent = "GRINCH! He stole " + money(st.stolen) + (st.banked ? " (you kept the " + money(st.banked) + " you'd opened)." : "."); msg.classList.add("lose"); }
+      else msg.textContent = st.coal ? (3 - st.coal) + " more coal and today's presents are gone." : "";
+    }
+    // ---- the practice tree (#xmas): the same rules, played out on this phone, no money ----
+    function demoDeal() {
+      var kinds = [], pool = [250, 250, 250, 500, 500, 500, 500, 750, 750, 1000, 1000, 1000, 1500, 1500, 2000, 2500];
+      for (var i = 0; i < 17; i++) kinds.push("m"); for (i = 0; i < 6; i++) kinds.push("c"); kinds.push("g", "g");
+      for (i = kinds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = kinds[i]; kinds[i] = kinds[j]; kinds[j] = x; }
+      demoTree = { kinds: kinds, amts: kinds.map(function () { return pool[Math.floor(Math.random() * pool.length)]; }), opened: [], coal: 0, pending: 0, result: "open", banked: 0, stolen: 0, cash: 10000 };
+    }
+    function demoView() {
+      var t = demoTree;
+      return { ok: true, coal: t.coal, pending: t.pending, result: t.result, banked: t.banked, stolen: t.stolen, cash: t.cash, delta: 0,
+        cells: t.kinds.map(function (k, i) { var o = t.opened.indexOf(i) >= 0; return t.result !== "open" || o ? { i: i, k: k, a: t.amts[i], o: o } : { i: i }; }) };
+    }
+    function demoAct(what, i) {
+      var t = demoTree;
+      if (what === "open" && t.result === "open" && t.opened.indexOf(i) < 0) {
+        t.opened.push(i);
+        var k = t.kinds[i];
+        if (k === "m") t.pending += t.amts[i];
+        else if (k === "c") { t.coal++; if (t.coal >= 3) { t.result = "coaled"; t.pending = 0; } }
+        else { t.banked = t.pending; t.pending = 0; t.stolen = Math.floor((t.cash + t.banked) * 0.1); t.cash += t.banked - t.stolen; t.result = "grinched"; }
+      } else if (what === "bank" && t.result === "open" && t.pending > 0) { t.banked = t.pending; t.cash += t.pending; t.pending = 0; t.result = "banked"; }
+      return demoView();
+    }
+    function act(what, i) {
+      if (busy) return;
+      if (demo) { st = demoAct(what, i); paint(); return; }
+      busy = true; paint();
+      TT.tree(what, i).then(function (j) {
+        busy = false;
+        if (j && j.ok) { st = j; paint(); }
+        else { el.querySelector("#xt-msg").textContent = j && j.error === "out" ? "You're out for the week, so no presents." : "Couldn't reach the server. Try again."; paint(); }
+      }, function () { busy = false; el.querySelector("#xt-msg").textContent = "Couldn't reach the server. Try again."; paint(); });
+    }
+    function open(practice) {
+      build();
+      demo = !!practice;
+      el.classList.add("on");
+      if (demo) { demoDeal(); st = demoView(); paint(); return; }
+      st = null;
+      el.querySelector("#xt-grid").innerHTML = '<div class="xt-load">Unwrapping your tree…</div>';
+      el.querySelector("#xt-msg").textContent = "";
+      el.querySelector("#xt-bank").hidden = true;
+      busy = true;
+      TT.tree("look").then(function (j) {
+        busy = false;
+        if (j && j.ok) { st = j; paint(); }
+        else el.querySelector("#xt-grid").innerHTML = '<div class="xt-load">' + (j && j.error === "out" ? "You're out for the week, so no presents." : j && j.error === "not_xmas" ? "The tree opens in Christmas Week." : "Couldn't reach the server. Try again.") + "</div>";
+      }, function () { busy = false; el.querySelector("#xt-grid").innerHTML = '<div class="xt-load">Couldn\'t reach the server. Try again.</div>'; });
+    }
+    if (/(^|[#&])xmas\b/.test(location.hash)) addEventListener("load", function () { XmasFX.theme(true); open(true); });
+    return { open: open, close: close };
+  })();

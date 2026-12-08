@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.69"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.70"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -62,6 +62,7 @@ sub("      <!-- the run -->\n",
           <button type="button" id="tt-play">PLAY</button>
           <button type="button" id="tt-boardbtn">BOARD<i class="tt-dot" hidden></i></button>
         </div>
+        <button type="button" class="tt-tree" id="tt-tree" hidden>🎁 OPEN TODAY'S TREE</button>
       </div>
       <!-- the run -->
 """)
@@ -152,7 +153,7 @@ sub("  var Shell = {\n",
     "  })();\n"
     "  /** The marker for the week being played: a Small Stack week lends $500 and wants $550 back. */\n"
     "  function ttRules() {\n"
-    "    var sm = TT.on && TT.small, bl = TT.on && TT.bleed, f = (sm || bl) && TT.frame ? TT.frame() : null;\n"
+    "    var sm = TT.on && TT.small, bl = TT.on && TT.rb, f = (sm || bl) && TT.frame ? TT.frame() : null;\n"
     "    if (bl) {   // Bleed Week: a rebuy is a fresh stack, nothing to pay back, only when you're broke\n"
     "      MARKER_AMOUNT = (f && +f.marker_cash) || 10000; MARKER_INTEREST = -1; TT_MARKER_AT = 4; return;\n"
     "    }\n"
@@ -735,8 +736,8 @@ sub("      this.setDebt(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST));
     "      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));\n      if (TT.on) TT.signMarker();")
 sub("      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n",
     "      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n"
-    "      if (TT.on && (TT.small || TT.bleed) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: its rebuys\n"
-    "      if (TT.on && TT.bleed && this.getBankroll() >= 5) return false;                       // Bleed: a rebuy is only for the broke\n")
+    "      if (TT.on && (TT.small || TT.rb) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: its rebuys\n"
+    "      if (TT.on && TT.rb && this.getBankroll() >= 5) return false;                       // Bleed: a rebuy is only for the broke\n")
 sub("  var FREE_LIMITS = {", "  var SMALL_LIMITS = { min: 5, max: 250, sideMax: 25, badBeatMax: 5, enforced: true };\n  var FREE_LIMITS = {")
 sub("""    limits: function () {
       if (this.mode !== "campaign") return FREE_LIMITS;""", """    limits: function () {
@@ -772,11 +773,11 @@ sub("""      var b = this.getBankroll(), g = this.getGoal();
       if (b < 25) {""", """      var b = this.getBankroll(), g = this.getGoal();
       if (b < 5) {""")   # $5 chips come out under $1,000, so you are only broke under $5
 sub("""        if (TT.on && TT.points) {
-          // points week: a busted game is a free rebuy, back to a fresh $10,000""", """        if (TT.on && (TT.small || TT.bleed) && (TT.fun || !credit)) {
+          // points week: a busted game is a free rebuy, back to a fresh $10,000""", """        if (TT.on && (TT.small || TT.rb) && (TT.fun || !credit)) {
           var first = !TT.fun, sc = (TT.frame() && TT.frame().start_cash) || 1000;
           if (first) TT.knockOut();
           $("ov-gameover-sub").textContent = first
-            ? (TT.bleed && TT.max() ? "Broke, and all " + TT.max() + " rebuys are used." : TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
+            ? (TT.rb && TT.max() ? "Broke, and all " + TT.max() + " rebuys are used." : TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
             : "Broke again. This is just for fun, so here's another $" + fmt(sc) + ".";
           $("ov-loan").textContent = "REBUY $" + fmt(sc) + " · JUST FOR FUN";
           $("ov-loan-terms").textContent = "keep playing any game · it won't count and you can't win";
@@ -866,6 +867,13 @@ sub("""        <span class="pk-txt"><span class="nm">KIRBY</span><span class="l1
       </button>""")
 sub("  paintMenu();\n  /* ---------- sound",
     (here / "threecard.js").read_text() + "  paintMenu();\n  /* ---------- sound")
+
+# ---- CHRISTMAS WEEK: snow, lights, and the daily tree of presents ----
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    (here / "xmas.css").read_text() + "</style>\n\n<!-- ================= MENU ================= -->")
+sub("  paintMenu();\n  /* ---------- sound",
+    (here / "xmas.js").read_text() + """  (function () { var b = document.getElementById("tt-tree"); if (b) b.addEventListener("click", function () { XmasTree.open(false); }); })();
+  paintMenu();\n  /* ---------- sound""")
 
 # ---- BLEED WEEK: the horror dressing (dripping title, red box and board, blood and a heartbeat on each bleed) ----
 sub("</style>\n\n<!-- ================= MENU ================= -->",
@@ -2217,7 +2225,7 @@ h = h.replace(_o, """      var r = this.getRoom();
 _o = """        if (TT.on) {
           var unpaid = TT.unpaid(), max = TT.max();"""
 assert h.count(_o) == 1
-h = h.replace(_o, """        if (TT.on && TT.bleed && credit) {
+h = h.replace(_o, """        if (TT.on && TT.rb && credit) {
           var left = TT.max() - TT.markers();
           $("ov-gameover-sub").textContent = "Broke. You have " + left + " of " + TT.max() + " rebuys left this week.";
           $("ov-loan").textContent = "REBUY · FRESH $" + fmt(MARKER_AMOUNT);
@@ -2239,7 +2247,7 @@ _o = """      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARK
 assert h.count(_o) == 1
 h = h.replace(_o, """      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));
       if (TT.on) TT.signMarker();
-      if (TT.on && TT.bleed) this.demoteIfBroke();   // a Bleed rebuy is a fresh stack: its room opens now
+      if (TT.on && TT.rb) this.demoteIfBroke();   // a Bleed rebuy is a fresh stack: its room opens now
     },""")
 # ---- the room follows the stack both ways, and the rack never offers a chip bigger than the stack (v2.69) ----
 _o = """      while (i > 0 && b < ROOMS[i].min) i--;
