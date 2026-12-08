@@ -56,7 +56,9 @@
   .xt-p.cash { background: #0E3A1E; border: 1.5px solid #57E06A; color: #8FF8A8; }
   .xt-p.coal { background: radial-gradient(circle at 50% 60%, #2a1a12, #0c0908 70%); border: 1.5px solid #4a3a30; padding: 14%; }
   .xt-p.coal .xt-lump { width: 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.7)); }
-  .xt-p.grinch { background: #1C3A08; border: 1.5px solid #8BDB2E; color: #B6F26A; font-size: 10.5px; letter-spacing: .06em; }
+  .xt-p.grinch { background: radial-gradient(circle at 50% 55%, #3E6A14, #14260A 75%); border: 1.5px solid #8BDB2E; padding: 4%; }
+  .xt-gr { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+  .xt-grbig { display: block; width: 96px; height: auto; margin: 0 auto 6px; animation: xtPop .3s ease-out; }
   .xt-p.miss { opacity: .38; animation: none; }
   @keyframes xtPop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .xt-msg { min-height: 20px; margin: 12px 0 8px; font: 700 13.5px system-ui, sans-serif; color: rgba(255,246,232,.8); }

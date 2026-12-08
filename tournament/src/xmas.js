@@ -33,6 +33,7 @@
 
   var XmasTree = (function () {
     var el = null, st = null, busy = false, demo = false, demoTree = null;
+    var GRINCH_IMG = "__GRINCH_IMG__";
     /* A lump of coal: a dark, faceted rock with a little shine on its faces. */
     var COAL = '<svg class="xt-lump" viewBox="0 0 64 56" aria-hidden="true">' +
       '<defs><radialGradient id="xtc" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#4a4a50"/><stop offset=".45" stop-color="#1c1c20"/><stop offset="1" stop-color="#050506"/></radialGradient></defs>' +
@@ -78,7 +79,7 @@
       var hue = ["r", "g", "b", "gold", "w"][(i * 3 + Math.floor(i / 5) * 2 + (i % 3)) % 5];
       if (!c || !c.k) return '<button type="button" class="xt-p wrap ' + hue + '" data-i="' + i + '"' + (live ? "" : " disabled") + '><span class="rib"></span><span class="bow"></span></button>';
       var cls = "xt-p shown " + (c.k === "m" ? "cash" : c.k === "c" ? "coal" : "grinch") + (c.o ? " got" : " miss");
-      var face = c.k === "m" ? "$" + (c.a >= 1000 ? (c.a / 1000) + "K" : c.a) : c.k === "c" ? COAL : "GRINCH";
+      var face = c.k === "m" ? "$" + (c.a >= 1000 ? (c.a / 1000) + "K" : c.a) : c.k === "c" ? COAL : '<img class="xt-gr" src="' + GRINCH_IMG + '" alt="Grinch">';
       return '<button type="button" class="' + cls + '" data-i="' + i + '" disabled>' + face + "</button>";
     }
     function paint() {
@@ -96,7 +97,7 @@
       msg.className = "xt-msg";
       if (st.result === "banked") { msg.textContent = "Banked " + money(st.banked) + ". Come back tomorrow for a new tree."; msg.classList.add("win"); }
       else if (st.result === "coaled") { msg.textContent = "Third coal. Today's presents are gone. New tree tomorrow."; msg.classList.add("lose"); }
-      else if (st.result === "grinched") { msg.textContent = "GRINCH! He stole " + money(st.stolen) + (st.banked ? " (you kept the " + money(st.banked) + " you'd opened)." : "."); msg.classList.add("lose"); }
+      else if (st.result === "grinched") { msg.innerHTML = '<img class="xt-grbig" src="' + GRINCH_IMG + '" alt="">' + "GRINCH! He stole " + money(st.stolen) + (st.banked ? " (you kept the " + money(st.banked) + " you'd opened)." : "."); msg.classList.add("lose"); }
       else msg.textContent = st.coal ? (3 - st.coal) + " more coal and today's presents are gone." : "";
     }
     // ---- the practice tree (#xmas): the same rules, played out on this phone, no money ----
