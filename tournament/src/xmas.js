@@ -97,7 +97,7 @@
             '<span>🎁 Tap a present to open it. Money adds up.</span>' +
             '<span>💰 Bank it whenever you want. Banked money goes in your wallet.</span>' +
             '<span><span class="xt-mini">' + COAL + '</span> Coal: the 3rd one loses everything you opened today.</span>' +
-            '<span><img class="xt-mini" src="' + GRINCH_IMG + '" alt=""> The Grinch: you keep what you opened, then he steals 10% of your wallet.</span>' +
+            '<span><img class="xt-mini" src="' + GRINCH_IMG + '" alt=""> The Grinch: you lose what you opened today, and he steals 10% of your wallet.</span>' +
             '<span>🌙 One tree a day. A new one comes at midnight.</span></div>' +
           '<div class="xt-stat"><div><i>OPENED TODAY</i><b id="xt-pend">$0</b></div><div class="xt-odds" id="xt-odds"></div><div class="xt-coal" id="xt-coal"></div></div>' +
           '<div class="xt-grid" id="xt-grid"></div>' +
@@ -126,7 +126,7 @@
       if (!st) return;
       var live = st.result === "open" && !busy;
       el.querySelector("#xt-day").textContent = demo ? "· PRACTICE" : "";
-      el.querySelector("#xt-pend").textContent = money(st.pending);
+      el.querySelector("#xt-pend").textContent = money(st.result === "grinched" ? 0 : st.pending);
       var coal = ""; for (var i = 0; i < 3; i++) coal += '<span class="' + (i < st.coal ? "on" : "") + '">' + COAL + "</span>";
       el.querySelector("#xt-coal").innerHTML = coal;
       // the chance the next present is a Grinch: the 2 Grinches among the presents still wrapped
@@ -141,7 +141,7 @@
       msg.className = "xt-msg";
       if (st.result === "banked") { msg.textContent = "Banked " + money(st.banked) + ". Come back tomorrow for a new tree."; msg.classList.add("win"); }
       else if (st.result === "coaled") { msg.textContent = "Third coal. Today's presents are gone. New tree tomorrow."; msg.classList.add("lose"); }
-      else if (st.result === "grinched") { msg.innerHTML = '<img class="xt-grbig" src="' + GRINCH_IMG + '" alt="">' + "GRINCH! He stole " + money(st.stolen) + (st.banked ? " (you kept the " + money(st.banked) + " you'd opened)." : "."); msg.classList.add("lose"); }
+      else if (st.result === "grinched") { msg.innerHTML = '<img class="xt-grbig" src="' + GRINCH_IMG + '" alt="">' + "GRINCH! He stole " + money(st.stolen) + " from your wallet" + (st.lost ? ", and the " + money(st.lost) + " you'd opened is gone." : "."); msg.classList.add("lose"); }
       else msg.textContent = st.coal ? (3 - st.coal) + " more coal and today's presents are gone." : "";
     }
     // ---- the practice tree (#xmas): the same rules, played out on this phone, no money ----
@@ -153,7 +153,7 @@
     }
     function demoView() {
       var t = demoTree;
-      return { ok: true, coal: t.coal, pending: t.pending, result: t.result, banked: t.banked, stolen: t.stolen, cash: t.cash, delta: 0,
+      return { ok: true, coal: t.coal, pending: t.pending, result: t.result, banked: t.banked, stolen: t.stolen, lost: t.lost || 0, cash: t.cash, delta: 0,
         cells: t.kinds.map(function (k, i) { var o = t.opened.indexOf(i) >= 0; return t.result !== "open" || o ? { i: i, k: k, a: t.amts[i], o: o } : { i: i }; }) };
     }
     function demoAct(what, i) {
@@ -163,7 +163,7 @@
         var k = t.kinds[i];
         if (k === "m") t.pending += t.amts[i];
         else if (k === "c") { t.coal++; if (t.coal >= 3) { t.result = "coaled"; t.pending = 0; } }
-        else { t.banked = t.pending; t.pending = 0; t.stolen = Math.floor((t.cash + t.banked) * 0.1); t.cash += t.banked - t.stolen; t.result = "grinched"; }
+        else { t.lost = t.pending; t.pending = 0; t.stolen = Math.floor(t.cash * 0.1); t.cash -= t.stolen; t.result = "grinched"; }
       } else if (what === "bank" && t.result === "open" && t.pending > 0) { t.banked = t.pending; t.cash += t.pending; t.pending = 0; t.result = "banked"; }
       return demoView();
     }

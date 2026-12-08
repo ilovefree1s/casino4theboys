@@ -1328,7 +1328,7 @@
           "<li><b>$" + fmt(xsc) + ", one wallet for every game,</b> and it has to last all week. No markers, no rebuys.</li>" +
           "<li><b>Every day you get a tree of 25 presents.</b> Tap them open one at a time: money adds up, and you bank it whenever you like.</li>" +
           "<li><b>Coal:</b> the 3rd lump loses everything you opened that day.</li>" +
-          "<li><b>The Grinch:</b> what you'd opened is yours, then he steals 10% of your whole wallet and the tree's done.</li>" +
+          "<li><b>The Grinch:</b> everything you opened that day is gone, he steals 10% of your wallet, and the tree's done.</li>" +
           "<li><b>New tree every midnight.</b> Miss a day and that tree's gone, so log in every day.</li>" +
           "<li><b>Broke isn't out.</b> Open your tree to win money back. If today's is already opened, the next one comes at midnight.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
