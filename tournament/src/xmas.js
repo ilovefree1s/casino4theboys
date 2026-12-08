@@ -33,6 +33,40 @@
 
   var XmasTree = (function () {
     var el = null, st = null, busy = false, demo = false, demoTree = null;
+    /* A wrapped present in 3/4 view: box, overhanging lid, ribbon down the front and side, a bow on top. */
+    var GIFT_COLORS = { r: ["#E02A3A", "#A9121F", "#7E0C16"], g: ["#22A055", "#167A3E", "#0E5229"], b: ["#3D7BEA", "#2556B8", "#173B80"],
+                        gold: ["#F2C23A", "#C9971A", "#93690C"], w: ["#F4EFE4", "#D6CDBB", "#ADA28B"], p: ["#B04BE0", "#8130AE", "#5A1E7C"] };
+    function gift(hue, ribbon) {
+      var c = GIFT_COLORS[hue] || GIFT_COLORS.r, rb = ribbon || "#FFD24D", rd = ribbon === "#E02A3A" ? "#9E1220" : "#C99A1E";
+      return '<svg class="xt-gift" viewBox="0 0 100 100" aria-hidden="true">' +
+        '<ellipse cx="50" cy="93" rx="36" ry="5" fill="rgba(0,0,0,.35)"/>' +
+        // box: front and right side
+        '<path d="M14 42 L66 42 L66 90 L14 90 Z" fill="' + c[0] + '"/>' +
+        '<path d="M66 42 L86 32 L86 80 L66 90 Z" fill="' + c[1] + '"/>' +
+        '<path d="M14 42 L66 42 L66 47 L14 47 Z" fill="rgba(0,0,0,.22)"/>' +
+        // ribbon on the box
+        '<path d="M35 42 L45 42 L45 90 L35 90 Z" fill="' + rb + '"/>' +
+        '<path d="M73 38.5 L79 35.5 L79 83.5 L73 86.5 Z" fill="' + rd + '"/>' +
+        // lid: top, front lip, side lip
+        '<path d="M10 33 L70 33 L90 23 L30 23 Z" fill="' + c[0] + '"/>' +
+        '<path d="M10 33 L70 33 L70 43 L10 43 Z" fill="' + c[1] + '"/>' +
+        '<path d="M70 33 L90 23 L90 33 L70 43 Z" fill="' + c[2] + '"/>' +
+        '<path d="M34 33 L46 33 L46 43 L34 43 Z" fill="' + rb + '"/>' +
+        '<path d="M74 31 L80 28 L80 38 L74 41 Z" fill="' + rd + '"/>' +
+        // ribbon across the lid top, both ways
+        '<path d="M34 33 L46 33 L66 23 L54 23 Z" fill="' + rb + '"/>' +
+        '<path d="M20 28 L80 28 L76 30 L16 30 Z" fill="' + rb + '" opacity=".95"/>' +
+        // bow: two loops, two tails, a knot
+        '<path d="M50 27 C38 10, 24 16, 32 25 C36 29, 44 28, 50 27 Z" fill="' + rb + '" stroke="' + rd + '" stroke-width="1.4"/>' +
+        '<path d="M50 27 C62 8, 78 14, 69 24 C65 28, 56 28, 50 27 Z" fill="' + rb + '" stroke="' + rd + '" stroke-width="1.4"/>' +
+        '<path d="M48 28 L40 38 L45 37 L47 41 Z" fill="' + rd + '"/><path d="M52 28 L60 37 L55 36.5 L54 40 Z" fill="' + rd + '"/>' +
+        '<ellipse cx="50" cy="27" rx="5" ry="3.6" fill="' + rd + '"/>' +
+        // a little shine on the lid and box
+        '<path d="M16 31 L30 25" stroke="rgba(255,255,255,.45)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M18 50 L18 80" stroke="rgba(255,255,255,.22)" stroke-width="3" stroke-linecap="round"/>' +
+        "</svg>";
+    }
+
     var GRINCH_IMG = "__GRINCH_IMG__";
     /* A lump of coal: a dark, faceted rock with a little shine on its faces. */
     var COAL = '<svg class="xt-lump" viewBox="0 0 64 56" aria-hidden="true">' +
@@ -76,8 +110,9 @@
     }
     function close() { if (el) el.classList.remove("on"); if (typeof TT !== "undefined" && TT.treeClosed) TT.treeClosed(); }
     function cellHtml(c, i, live) {
-      var hue = ["r", "g", "b", "gold", "w"][(i * 3 + Math.floor(i / 5) * 2 + (i % 3)) % 5];
-      if (!c || !c.k) return '<button type="button" class="xt-p wrap ' + hue + '" data-i="' + i + '"' + (live ? "" : " disabled") + '><span class="rib"></span><span class="bow"></span></button>';
+      var hues = ["r", "g", "b", "gold", "w", "p"], hue = hues[(i * 7 + Math.floor(i / 5) * 3) % 6];
+      var rib = hue === "gold" || hue === "w" ? "#E02A3A" : hue === "r" ? "#F4EFE4" : "#FFD24D";
+      if (!c || !c.k) return '<button type="button" class="xt-p wrap" data-i="' + i + '"' + (live ? "" : " disabled") + ">" + gift(hue, rib) + "</button>";
       var cls = "xt-p shown " + (c.k === "m" ? "cash" : c.k === "c" ? "coal" : "grinch") + (c.o ? " got" : " miss");
       var face = c.k === "m" ? "$" + (c.a >= 1000 ? (c.a / 1000) + "K" : c.a) : c.k === "c" ? COAL : '<img class="xt-gr" src="' + GRINCH_IMG + '" alt="Grinch">';
       return '<button type="button" class="' + cls + '" data-i="' + i + '" disabled>' + face + "</button>";

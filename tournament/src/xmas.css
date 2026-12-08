@@ -45,13 +45,10 @@
   .xt-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .xt-load { grid-column: 1 / -1; padding: 60px 0; font: 700 14px system-ui, sans-serif; color: rgba(255,246,232,.75); }
   .xt-p { position: relative; aspect-ratio: 1; border-radius: 10px; border: 0; overflow: hidden; font: 900 15px system-ui, sans-serif; color: #fff; }
-  .xt-p.wrap { --w: #C8102E; background: var(--w); box-shadow: inset 0 -6px 0 rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.4); cursor: pointer; transition: transform .12s; }
-  .xt-p.wrap:active { transform: scale(.92); }
-  .xt-p.wrap.g { --w: #12753A; } .xt-p.wrap.b { --w: #1F5FD1; } .xt-p.wrap.gold { --w: #C99A1E; } .xt-p.wrap.w { --w: #E8E3D6; }
-  .xt-p.wrap .rib { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 42%, #FFD24D 42% 58%, transparent 58%), linear-gradient(0deg, transparent 42%, #FFD24D 42% 58%, transparent 58%); }
-  .xt-p.wrap.gold .rib { background: linear-gradient(90deg, transparent 42%, #C8102E 42% 58%, transparent 58%), linear-gradient(0deg, transparent 42%, #C8102E 42% 58%, transparent 58%); }
-  .xt-p.wrap .bow { position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%) rotate(45deg); border-radius: 30% 70%; background: #FFE58A; box-shadow: 0 0 0 2px rgba(0,0,0,.15); }
-  .xt-p.wrap:disabled { cursor: default; filter: saturate(.6) brightness(.8); }
+  .xt-p.wrap { background: transparent; padding: 0; cursor: pointer; transition: transform .12s; overflow: visible; }
+  .xt-p.wrap:active { transform: scale(.9) rotate(-3deg); }
+  .xt-gift { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+  .xt-p.wrap:disabled { cursor: default; filter: saturate(.55) brightness(.75); }
   .xt-p.shown { display: flex; align-items: center; justify-content: center; animation: xtPop .28s ease-out; }
   .xt-p.cash { background: #0E3A1E; border: 1.5px solid #57E06A; color: #8FF8A8; }
   .xt-p.coal { background: radial-gradient(circle at 50% 60%, #2a1a12, #0c0908 70%); border: 1.5px solid #4a3a30; padding: 14%; }
