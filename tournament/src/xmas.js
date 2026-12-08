@@ -93,12 +93,16 @@
       el.innerHTML =
         '<div class="xt-card">' +
           '<div class="xt-top"><div class="xt-ttl">🎄 YOUR TREE <span id="xt-day"></span></div><button type="button" class="xt-x" id="xt-x" aria-label="Close">✕</button></div>' +
-          '<div class="xt-sub" id="xt-sub">Open presents. Stop whenever you like and bank it.</div>' +
+          '<div class="xt-how"><b>HOW IT PLAYS</b>' +
+            '<span>🎁 Tap a present to open it. Money adds up.</span>' +
+            '<span>💰 Bank it whenever you want. Banked money goes in your wallet.</span>' +
+            '<span>⬛ Coal: the 3rd one loses everything you opened today.</span>' +
+            '<span>💚 The Grinch: you keep what you opened, then he steals 10% of your wallet.</span>' +
+            '<span>🌙 One tree a day. A new one comes at midnight.</span></div>' +
           '<div class="xt-stat"><div><i>OPENED TODAY</i><b id="xt-pend">$0</b></div><div class="xt-coal" id="xt-coal"></div></div>' +
           '<div class="xt-grid" id="xt-grid"></div>' +
           '<div class="xt-msg" id="xt-msg"></div>' +
           '<button type="button" class="xt-bank" id="xt-bank">BANK IT</button>' +
-          '<div class="xt-key">🎁 money · coal: 3 and you lose today\'s presents · <b>GRINCH</b> takes 10% of your wallet</div>' +
         "</div>";
       document.body.appendChild(el);
       el.querySelector("#xt-x").addEventListener("click", close);

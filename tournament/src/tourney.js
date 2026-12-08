@@ -1320,26 +1320,29 @@
       var ol = document.querySelector("#tt-rules .tt-rlist");
       if (ol && RULES_DAILY === null) RULES_DAILY = { list: ol.innerHTML, sub: $("tt-rules-sub").textContent };
       if (ol && b && isXmas(b.week)) {
+        // this week's numbers from the server; next week's from what's set for it
+        var xf = frame && String(frame.week) === String(b.week) ? frame : null, xsc = (xf && +xf.start_cash) || 10000, xmc = (xf && +xf.marker_cash) || 10000;
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · CHRISTMAS WEEK";
         ol.innerHTML =
-          "<li><b>$" + fmt((frame && +frame.start_cash) || 10000) + ", one wallet for every game,</b> and it has to last all week.</li>" +
-          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt((frame && +frame.marker_cash) || 10000) + ", up to 3 times. Nothing to pay back.</li>" +
+          "<li><b>$" + fmt(xsc) + ", one wallet for every game,</b> and it has to last all week.</li>" +
+          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt(xmc) + ", up to 3 times. Nothing to pay back.</li>" +
           "<li><b>Every day you get a tree of 25 presents.</b> Tap them open one at a time: money adds up, and you bank it whenever you like.</li>" +
           "<li><b>Coal:</b> the 3rd lump loses everything you opened that day.</li>" +
           "<li><b>The Grinch:</b> what you'd opened is yours, then he steals 10% of your whole wallet and the tree's done.</li>" +
           "<li><b>New tree every midnight.</b> Miss a day and that tree's gone.</li>" +
-          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt((frame && +frame.start_cash) || 10000) + " and keep playing for fun, but you can't win, and no more trees.</li>" +
+          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt(xsc) + " and keep playing for fun, but you can't win, and no more trees.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
       } else if (ol && b && isBleed(b.week)) {
+        var bf = frame && String(frame.week) === String(b.week) ? frame : null, bsc = (bf && +bf.start_cash) || 10000, bmc = (bf && +bf.marker_cash) || 10000;
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · BLEED WEEK";
         ol.innerHTML =
-          "<li><b>$" + fmt((frame && +frame.start_cash) || 10000) + ", one wallet for every game,</b> and it has to last all week.</li>" +
-          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt((frame && +frame.marker_cash) || 10000) + ", up to 3 times. Nothing to pay back.</li>" +
+          "<li><b>$" + fmt(bsc) + ", one wallet for every game,</b> and it has to last all week.</li>" +
+          "<li><b>3 rebuys:</b> go broke and you get a fresh $" + fmt(bmc) + ", up to 3 times. Nothing to pay back.</li>" +
           "<li><b>Every hour on the hour, your chips bleed 1%</b> of whatever you're holding, day and night, even with the app closed.</li>" +
           "<li><b>Don't play, and it bleeds faster:</b> 0.1% more for every hour in a row without a hand (1.1%, 1.2%, …), up to 2% at most. Play any hand and it's back to 1%.</li>" +
           "<li><b>Your bleed starts the first time you log in,</b> or Monday at midnight (24 hours in), whichever comes first. Join after that and you start with what your starting money has bled down to since Monday midnight.</li>" +
           "<li><b>Your money line shows the next bleed</b> and what it'll cost.</li>" +
-          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt((frame && +frame.start_cash) || 10000) + " and keep playing for fun, but you can't win.</li>" +
+          "<li><b>Go broke with no rebuys left and you're out.</b> You can rebuy $" + fmt(bsc) + " and keep playing for fun, but you can't win.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
       } else if (ol && b && isSmall(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · GEN POP WEEK";
@@ -2293,7 +2296,9 @@
       // and the rules, always there under the news; while next week plays differently, a button for each
       var wk = board && board.week ? String(board.week) : "";
       var nx = wk ? new Date(Date.parse(wk + "T12:00:00Z") + 7 * 864e5).toISOString().slice(0, 10) : "";
-      var differs = wk && isPoints(wk) !== isPoints(nx);
+      // next week plays differently (another kind of week): a button for its rules too
+      var kind = function (w) { return isXmas(w) ? "xmas" : isBleed(w) ? "bleed" : isSmall(w) ? "small" : isPoints(w) ? "points" : "daily"; };
+      var differs = wk && kind(wk) !== kind(nx);
       if (!differs) rulesWeek = "this";
       setRules(rulesWeek === "next" ? { week: nx } : null);
       var ol = document.querySelector("#tt-rules .tt-rlist");
@@ -2302,7 +2307,8 @@
         var rh = heading("THE RULES"), sw;
         if (differs) {
           sw = document.createElement("div"); sw.className = "tt-rpills";
-          [["this", "THIS WEEK"], ["next", "NEXT WEEK"]].forEach(function (o) {
+          var KN = { xmas: "CHRISTMAS", bleed: "BLEED", small: "GEN POP", points: "POINTS", daily: "DAILY" };
+          [["this", "THIS WEEK"], ["next", "NEXT · " + KN[kind(nx)]]].forEach(function (o) {
             var bt = document.createElement("button"); bt.type = "button"; bt.textContent = o[1];
             if (rulesWeek === o[0]) bt.className = "on";
             bt.onclick = function () { rulesWeek = o[0]; paintBoard(); };
@@ -2326,7 +2332,7 @@
           if (title === "Markers") title = "Markers: up to 3 at a time";
           var f = c.firstChild;
           if (f && f.nodeType === 3) f.textContent = f.textContent.replace(/^\s*([a-z])/, function (m, ch) { return ch.toUpperCase(); });
-          var key = (pts ? "p" : "d") + i;
+          var key = rw + ":" + i;
           var el = document.createElement("div"); el.className = "tt-fold" + (rulesOpen[key] ? " open" : "");
           var hd = document.createElement("button"); hd.type = "button";
           var ic = document.createElement("i"); ic.textContent = icons[i] || "•";
@@ -2337,6 +2343,12 @@
           hd.onclick = function () { rulesOpen[key] = !rulesOpen[key]; el.classList.toggle("open", !!rulesOpen[key]); };
           el.appendChild(hd); el.appendChild(body); list.appendChild(el);
         });
+        if (isXmas(rw) && typeof XmasTree !== "undefined") {
+          var xw = document.createElement("div"); xw.className = "tt-rweek";
+          var xb = document.createElement("button"); xb.type = "button"; xb.className = "on"; xb.textContent = "🎁 TRY A PRACTICE TREE";
+          xb.onclick = function () { XmasTree.open(true); };
+          xw.appendChild(xb); list.appendChild(xw);
+        }
         if ((isPoints(wk) || isPoints(nx)) && typeof Intro !== "undefined" && Intro.demo) {
           var hw = document.createElement("div"); hw.className = "tt-rweek";
           var hb = document.createElement("button"); hb.type = "button"; hb.className = "on"; hb.textContent = "▶ HOW IT WORKS";

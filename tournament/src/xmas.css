@@ -63,3 +63,6 @@
   .xt-bank { width: 100%; padding: 14px 0; border-radius: 999px; border: 1.5px solid #FFD24D; background: #C8102E; color: #FFF6E8; font: 900 15px system-ui, sans-serif; letter-spacing: .14em; }
   .xt-bank:disabled { background: rgba(200,16,46,.3); border-color: rgba(255,210,77,.3); color: rgba(255,246,232,.5); }
   .xt-key { margin-top: 12px; font: 600 11px system-ui, sans-serif; color: rgba(255,246,232,.55); line-height: 1.5; }
+  .xt-how { margin: 8px 0 2px; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,210,77,.25); text-align: left; }
+  .xt-how b { display: block; font: 900 10px system-ui, sans-serif; letter-spacing: .2em; color: #FFD24D; margin-bottom: 4px; }
+  .xt-how span { display: block; font: 600 12px/1.45 system-ui, sans-serif; color: rgba(255,246,232,.85); }
