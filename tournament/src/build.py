@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.68"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.69"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2241,6 +2241,17 @@ h = h.replace(_o, """      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUN
       if (TT.on) TT.signMarker();
       if (TT.on && TT.bleed) this.demoteIfBroke();   // a Bleed rebuy is a fresh stack: its room opens now
     },""")
+# ---- the room follows the stack both ways, and the rack never offers a chip bigger than the stack (v2.69) ----
+_o = """      while (i > 0 && b < ROOMS[i].min) i--;
+      // up, too"""
+assert h.count(_o) == 1
+h = h.replace(_o, """      while (i > 0 && b < ROOMS[i].buyIn) i--;   // down to the room the stack could buy into
+      // up, too""")
+_o = """    var out = all.filter(function (v) { return v <= ceiling; });
+    return out.length ? out : [all[0]];"""
+assert h.count(_o) == 1
+h = h.replace(_o, """    var out = all.filter(function (v) { return v <= ceiling && (v <= bankroll || v === all[0]); });   // nothing bigger than the stack
+    return out.length ? out : [all[0]];""")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)

@@ -5334,7 +5334,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.68</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.69</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -8963,7 +8963,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
         : bankroll >= 1000000000 ? [5000, 25000, 100000, 1000000, 100000000] : [1000, 5000, 25000, 100000, 1000000];
     var all = limits && limits.enforced && limits.min < 25 ? [5, 25, 100, 500, 1000, 5000, 25000] : [25, 100, 500, 1000, 5000, 25000];
     var ceiling = limits && limits.enforced ? limits.max : (bankroll >= 100000 ? 25000 : 5000);
-    var out = all.filter(function (v) { return v <= ceiling; });
+    var out = all.filter(function (v) { return v <= ceiling && (v <= bankroll || v === all[0]); });   // nothing bigger than the stack
     return out.length ? out : [all[0]];
   }
   /** [size] is the spot's diameter; the printed total scales with the chip. */
@@ -9344,7 +9344,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       var i = this.roomIndex(), b = this.getBankroll();
       // a tournament points week: a busted game is about to be rebought to $10,000, and the rebuy picks its floor
       if (typeof TT !== "undefined" && TT.on && TT.points && b < 25) return;
-      while (i > 0 && b < ROOMS[i].min) i--;
+      while (i > 0 && b < ROOMS[i].buyIn) i--;   // down to the room the stack could buy into
       // up, too: the best room the stack can buy into (the same rule as walking in: no marker open)
       if (!(this.getDebt() > 0)) for (var j = ROOMS.length - 1; j > i; j--) if (b >= ROOMS[j].buyIn) { i = j; break; }
       store.setStr(wkey("room"), ROOMS[i].key);
