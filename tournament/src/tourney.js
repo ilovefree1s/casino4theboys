@@ -2320,7 +2320,7 @@
         var pts = isPoints(rulesWeek === "next" ? nx : wk);
         var rw = rulesWeek === "next" ? nx : wk;
         var icons = pts ? ["💵", "🔁", "🎯", "🕛", "🏆", "🔥", "🙂"]
-          : isXmas(rw) ? ["💵", "🎁", "⬛", "💚", "🕛", "💸", "🚫"]
+          : isXmas(rw) ? ["💵", "🎁", "coal", "grinch", "🕛", "💸", "🚫"]
           : isBleed(rw) ? ["💵", "🔁", "🩸", "⏳", "🕛", "📉", "💀", "🚫"]
           : isSmall(rw) ? ["💵", "🎲", "🪙", "🏛️", "📝", "💀", "🚫"]
           : ["💵", "🏆", "🔥", "📝", "📋", "📱"];
@@ -2335,7 +2335,10 @@
           var key = rw + ":" + i;
           var el = document.createElement("div"); el.className = "tt-fold" + (rulesOpen[key] ? " open" : "");
           var hd = document.createElement("button"); hd.type = "button";
-          var ic = document.createElement("i"); ic.textContent = icons[i] || "•";
+          var ic = document.createElement("i");
+          if (icons[i] === "grinch" && typeof XmasTree !== "undefined") ic.innerHTML = '<img class="xt-mini" src="' + XmasTree.grinch + '" alt="">';
+          else if (icons[i] === "coal" && typeof XmasTree !== "undefined") ic.innerHTML = '<span class="xt-mini">' + XmasTree.coal + "</span>";
+          else ic.textContent = icons[i] || "•";
           var tx = document.createElement("b"); tx.textContent = title;
           var ch = document.createElement("em"); ch.textContent = "▸";
           hd.appendChild(ic); hd.appendChild(tx); hd.appendChild(ch);

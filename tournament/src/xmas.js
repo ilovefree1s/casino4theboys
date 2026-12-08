@@ -96,8 +96,8 @@
           '<div class="xt-how"><b>HOW IT PLAYS</b>' +
             '<span>🎁 Tap a present to open it. Money adds up.</span>' +
             '<span>💰 Bank it whenever you want. Banked money goes in your wallet.</span>' +
-            '<span>⬛ Coal: the 3rd one loses everything you opened today.</span>' +
-            '<span>💚 The Grinch: you keep what you opened, then he steals 10% of your wallet.</span>' +
+            '<span><span class="xt-mini">' + COAL + '</span> Coal: the 3rd one loses everything you opened today.</span>' +
+            '<span><img class="xt-mini" src="' + GRINCH_IMG + '" alt=""> The Grinch: you keep what you opened, then he steals 10% of your wallet.</span>' +
             '<span>🌙 One tree a day. A new one comes at midnight.</span></div>' +
           '<div class="xt-stat"><div><i>OPENED TODAY</i><b id="xt-pend">$0</b></div><div class="xt-coal" id="xt-coal"></div></div>' +
           '<div class="xt-grid" id="xt-grid"></div>' +
@@ -191,5 +191,5 @@
       }, function () { busy = false; el.querySelector("#xt-grid").innerHTML = '<div class="xt-load">Couldn\'t reach the server. Try again.</div>'; });
     }
     if (/(^|[#&])xmas\b/.test(location.hash)) addEventListener("load", function () { XmasFX.theme(true); open(true); });
-    return { open: open, close: close };
+    return { open: open, close: close, grinch: GRINCH_IMG, coal: COAL };
   })();
