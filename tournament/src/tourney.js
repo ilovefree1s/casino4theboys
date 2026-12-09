@@ -739,9 +739,12 @@
     function paintLane() {
       var b = board, me = myName();
       if (!b) return;
-      if (typeof BleedFX !== "undefined") BleedFX.theme(b.status === "live" && isBleed(b.week));
-      if (typeof XmasFX !== "undefined") XmasFX.theme(b.status === "live" && isXmas(b.week));
-      if (b.status === "live" && isSmall(b.week)) document.documentElement.setAttribute("data-wk", "genpop");   // Gen Pop's card back
+      // #xmashome on the address previews the Christmas Week home screen on this phone, whatever week it is
+      var xprev = /(^|[#&])xmashome\b/.test(location.hash);
+      if (typeof BleedFX !== "undefined") BleedFX.theme(!xprev && b.status === "live" && isBleed(b.week));
+      if (typeof XmasFX !== "undefined") XmasFX.theme(xprev || (b.status === "live" && isXmas(b.week)));
+      if (xprev) document.documentElement.setAttribute("data-wk", "xmas");
+      else if (b.status === "live" && isSmall(b.week)) document.documentElement.setAttribute("data-wk", "genpop");   // Gen Pop's card back
       else if (b.status === "live" && isXmas(b.week)) document.documentElement.setAttribute("data-wk", "xmas");   // Christmas's
       else document.documentElement.removeAttribute("data-wk");
       var tb = $("tt-tree");
