@@ -5411,7 +5411,7 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
   <canvas id="cr-rain" aria-hidden="true"></canvas><div class="cr-vignette"></div>
   <div class="mm-col">
     <div class="mm-sign">
-      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.78</span></div>
+      <div class="mm-name">Casino Games<span class="mm-ver" id="mm-ver">v2.79</span></div>
       <div class="mm-casino">4 THE BOYS</div>
     </div>
     <div class="mm-rail">
@@ -19624,9 +19624,9 @@ input, textarea, [contenteditable], .tt-mbody, .tt-msg p { -webkit-user-select: 
       return bestHand;
     }
     /* The ladders, off the felt: [category, pays]. */
-    var BLIND = [[6, 40], [5, 8], [4, 5], [3, 1]];
+    var BLIND = [[6, 30], [5, 6], [4, 4]];
     var FLUSH_PLUS = [[6, 200], [5, 40], [4, 10], [3, 2], [2, 1]];
-    var BONUS = [[6, 50], [5, 40], [4, 30], [3, 6], [2, 3], [1, 1]];
+    var BONUS = [[6, 100], [5, 40], [4, 30], [3, 4]];
     var PLAY = { preflop: 3, flop: 2, river: 1 };
     function rung(table, cat) {
       for (var i = 0; i < table.length; i++) if (table[i][0] === cat) return i;
