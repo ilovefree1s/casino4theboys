@@ -1604,6 +1604,10 @@
           store.setStr("ftt.bleedintro", s.week);
           BleedFX.intro();
         }
+        if (TT.xmas && typeof XmasIntro !== "undefined" && store.getStr("ftt.xmasintro", "") !== s.week) {
+          store.setStr("ftt.xmasintro", s.week);
+          XmasIntro.play();
+        }
         if (hotGo) { var room = hotGo; hotGo = null; try { Shell.show(room); } catch (e) {} }
         hot.banner();
         if (TT.points) points.leaders();

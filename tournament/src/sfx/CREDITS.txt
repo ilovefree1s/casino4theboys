@@ -9,3 +9,8 @@ Bleed Week heartbeat:
   heartbeat.mp3  <- "Heartbeat sounds" by bart, OpenGameArt.org, CC0 (public domain); taken from the copy in
                     Ancient Beast (github.com/FreezingMoon/AncientBeast, assets/sounds/heartbeat.ogg).
 Bleed Week title font: Nosifer by Typomondo, SIL Open Font License 1.1 (via @fontsource/nosifer).
+
+Christmas Week sleigh bells:
+  xmas_bells.mp3 <- mixed here from the Sleigh Bells recordings in the Versilian Community Sample Library
+                    (github.com/sgossner/VCSL, Idiophones/Struck Idiophones/Sleigh Bells), CC0 1.0 (public domain).
+Christmas Week title font: Mountains of Christmas by Tart Workshop, Apache License 2.0 (via @fontsource/mountains-of-christmas).

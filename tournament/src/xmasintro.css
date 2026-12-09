@@ -1,0 +1,28 @@
+  /* ---- Christmas Week opening: blizzard, frosted logo, CHRISTMAS WEEK with snow on every letter ---- */
+  @font-face { font-family: "Mountains of Christmas"; src: url(data:font/woff2;base64,/*XMASFONT*/) format("woff2"); font-weight: 700; font-display: swap; }
+  #xm-intro { position: fixed; inset: 0; z-index: 2147482000; background: radial-gradient(100% 75% at 50% 40%, #16305C, #081329 60%, #03060F); opacity: 0; transition: opacity .5s ease; overflow: hidden; }
+  #xm-intro.on { opacity: 1; }
+  #xm-intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #xm-intro .t { position: absolute; left: 0; right: 0; top: max(5vh, 34px); text-align: center; font-family: "Mountains of Christmas", var(--display); font-weight: 700;
+    font-size: min(17vw, 104px); line-height: 1.02; pointer-events: none; z-index: 1; }
+  #xm-intro .t .a { color: #FF3B4E; text-shadow: 0 0 20px rgba(255,59,78,.55), 0 4px 0 #6E0613; }
+  #xm-intro .t .b { color: #36D67A; text-shadow: 0 0 20px rgba(54,214,122,.5), 0 4px 0 #0B4522; }
+  #xm-intro .t span { display: inline-block; position: relative; opacity: 0; transform: translateY(-120%) rotate(-8deg); }
+  /* snow sitting on top of every letter */
+  #xm-intro .t span::before { content: ""; position: absolute; left: 16%; right: 16%; top: .1em; height: .15em; border-radius: 50% 50% 40% 40% / 90% 90% 30% 30%;
+    background: linear-gradient(#FFFFFF, #DCE9FA); box-shadow: 0 1px 2px rgba(0,0,0,.25); opacity: 0; transition: opacity .5s ease .25s; }
+  #xm-intro .t span.in { animation: xmDrop .42s cubic-bezier(.3,1.4,.5,1) forwards; }
+  #xm-intro .t span.in::before { opacity: 1; }
+  #xm-intro.done .t span { animation: xmSway 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.18s); opacity: 1; }
+  #xm-intro .end { position: absolute; left: 0; right: 0; bottom: max(15vh, 96px); display: flex; flex-direction: column; align-items: center; gap: 16px; opacity: 0; transition: opacity .8s ease; pointer-events: none; z-index: 1; padding: 0 14px; }
+  #xm-intro.done .end { opacity: 1; pointer-events: auto; }
+  #xm-intro .s { font: 800 12px/1.7 system-ui, sans-serif; letter-spacing: .12em; color: #F4F9FF; text-align: center; text-shadow: 0 1px 6px rgba(0,0,0,.9);
+    background: rgba(3,8,20,.55); border-radius: 14px; padding: 10px 14px; }
+  #xm-intro .go { padding: 12px 30px; border-radius: 999px; background: #C8102E; color: #FFF6E8; border: 1.5px solid #FFD24D; font: 900 13px system-ui, sans-serif; letter-spacing: .2em;
+    box-shadow: 0 0 18px rgba(255,210,77,.35); }
+  #xm-intro .skip { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,.55); z-index: 2;
+    color: #fff; border: 1px solid rgba(255,255,255,.25); font: 800 11px system-ui, sans-serif; letter-spacing: .14em; transition: opacity .4s; }
+  #xm-intro.done .skip { opacity: 0; pointer-events: none; }
+  @keyframes xmDrop { 0% { opacity: 0; transform: translateY(-120%) rotate(-8deg); } 60% { opacity: 1; transform: translateY(6%) rotate(2deg); } 100% { opacity: 1; transform: translateY(0) rotate(0); } }
+  @keyframes xmSway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+  @media (prefers-reduced-motion: reduce) { #xm-intro.done .t span { animation: none; } }
