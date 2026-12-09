@@ -6,6 +6,132 @@
      deals each player's tree and keeps the score, so a reload can't reroll it.
      #xmas on the address opens a practice tree that touches no money.
      ============================================================ */
+  /* ---- the sign in Christmas lights: "Casino Games" and "4 THE BOYS" bent out of green wire and strung with
+     glass bulbs (big C9s on the bottom line, minis on the script), each with its socket, hot core, highlight
+     and glow. They shimmer, the odd one blinks, and a sparkle runs across every few seconds.
+     The letter shapes are traced at build time (xmaslights_gen.py) into __LIGHTS__. */
+  var XmasSign = (function () {
+    var D = __LIGHTS__;
+    var COLORS = [[255, 46, 52], [40, 230, 96], [52, 130, 255], [255, 140, 26], [255, 214, 58], [255, 255, 255]];
+    var ORDER = [0, 1, 4, 2, 3, 0, 1, 2, 4, 3];
+    var cv = null, g = null, raf = 0, idle = 0, on = false, R = 2, sc = 1, T0 = 0, lastDraw = 0, spr = null, bl = [], nextSweep = 3;
+    var SIZE = [{ l: 5, w: 3.1 }, { l: 8.2, w: 5.4 }];
+    function shade(c, k) { return "rgb(" + Math.round(c[0] * k) + "," + Math.round(c[1] * k) + "," + Math.round(c[2] * k) + ")"; }
+    function mix(c, m) { return "rgb(" + Math.round(c[0] + (255 - c[0]) * m) + "," + Math.round(c[1] + (255 - c[1]) * m) + "," + Math.round(c[2] + (255 - c[2]) * m) + ")"; }
+    function glass(x, w, l) {
+      x.beginPath(); x.moveTo(-0.24 * w, -0.27 * l);
+      x.bezierCurveTo(-0.66 * w, -0.4 * l, -0.58 * w, -0.74 * l, 0, -l);
+      x.bezierCurveTo(0.58 * w, -0.74 * l, 0.66 * w, -0.4 * l, 0.24 * w, -0.27 * l); x.closePath();
+    }
+    /* one bulb pointing up, base at the bottom middle: lit or unlit, and its glow */
+    function bulb(c, sz, lit) {
+      var k = R * sc * 2, w = sz.w, l = sz.l, pw = Math.ceil((w + 2) * k), ph = Math.ceil((l + 2) * k);
+      var cnv = document.createElement("canvas"); cnv.width = pw; cnv.height = ph;
+      var x = cnv.getContext("2d"); x.scale(k, k); x.translate((w + 2) / 2, l + 1);
+      // the glass
+      glass(x, w, l);
+      var gr = x.createRadialGradient(-0.08 * w, -0.5 * l, 0, 0, -0.5 * l, 0.62 * l);
+      if (lit) { gr.addColorStop(0, mix(c, 0.85)); gr.addColorStop(0.28, mix(c, 0.35)); gr.addColorStop(0.7, shade(c, 1)); gr.addColorStop(1, shade(c, 0.62)); }
+      else { gr.addColorStop(0, shade(c, 0.5)); gr.addColorStop(0.6, shade(c, 0.32)); gr.addColorStop(1, shade(c, 0.18)); }
+      x.fillStyle = gr; x.fill();
+      x.lineWidth = Math.max(0.25, w * 0.05); x.strokeStyle = lit ? shade(c, 0.55) : "rgba(0,0,0,.5)"; x.stroke();
+      // the shine down one side
+      x.beginPath(); x.ellipse(-0.2 * w, -0.55 * l, 0.07 * w, 0.2 * l, 0.25, 0, 6.3);
+      x.fillStyle = lit ? "rgba(255,255,255,.85)" : "rgba(255,255,255,.32)"; x.fill();
+      // the socket: green plastic with two ridges
+      var sw = 0.58 * w, sh = 0.32 * l, sg = x.createLinearGradient(-sw / 2, 0, sw / 2, 0);
+      sg.addColorStop(0, "#08301A"); sg.addColorStop(0.4, "#2E8A4C"); sg.addColorStop(1, "#06261A");
+      x.fillStyle = sg; x.beginPath(); x.roundRect ? x.roundRect(-sw / 2, -sh, sw, sh, sw * 0.18) : x.rect(-sw / 2, -sh, sw, sh); x.fill();
+      x.strokeStyle = "rgba(0,0,0,.45)"; x.lineWidth = Math.max(0.2, l * 0.025);
+      x.beginPath(); x.moveTo(-sw / 2, -sh * 0.38); x.lineTo(sw / 2, -sh * 0.38); x.moveTo(-sw / 2, -sh * 0.7); x.lineTo(sw / 2, -sh * 0.7); x.stroke();
+      return { c: cnv, w: w + 2, h: l + 2 };
+    }
+    function glow(c, sz) {
+      var r = sz.l * 1.45, k = R * sc, n = Math.ceil(r * 2 * k);
+      var cnv = document.createElement("canvas"); cnv.width = cnv.height = n;
+      var x = cnv.getContext("2d"), gr = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+      gr.addColorStop(0, "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",.5)"); gr.addColorStop(0.35, "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",.2)");
+      gr.addColorStop(1, "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0)");
+      x.fillStyle = gr; x.fillRect(0, 0, n, n);
+      return { c: cnv, r: r };
+    }
+    function build() {
+      spr = COLORS.map(function (c) { return SIZE.map(function (sz) { return { on: bulb(c, sz, true), off: bulb(c, sz, false), gl: glow(c, sz) }; }); });
+      bl = D.bulbs.map(function (b, i) {
+        var side = i % 2 ? 1 : -1, col = ORDER[i % ORDER.length];
+        if (b[3] === 0 && i % 7 === 3) col = 5;   // a warm white here and there on the script
+        return { x: b[0], y: b[1], a: side * (0.12 + Math.random() * 0.22), ln: b[3], col: col,
+          ph: Math.random() * 6.3, sp: 1.2 + Math.random() * 1.6, off: 0 };
+      });
+    }
+    function size() {
+      var r = cv.getBoundingClientRect(); if (!r.width) return false;
+      R = Math.min(3, devicePixelRatio || 1); sc = r.width / D.w;
+      cv.width = Math.round(r.width * R); cv.height = Math.round(r.width * D.h / D.w * R);
+      build(); return true;
+    }
+    function showing() { var m = document.getElementById("screen-menu"); return on && !document.hidden && m && m.offsetParent !== null; }
+    function frame(now) {
+      raf = 0;
+      if (!showing()) { idle = setTimeout(function () { idle = 0; if (on && !raf) raf = requestAnimationFrame(frame); }, 800); return; }
+      raf = requestAnimationFrame(frame);
+      if (now - lastDraw < 30) return;          // about 30 a second is plenty for lights
+      var dt = Math.min(0.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
+      if (!spr && !size()) return;
+      var t = (now - T0) / 1000, k = R * sc;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+      g.setTransform(k, 0, 0, k, 0, 0);
+      // the wire
+      g.lineCap = g.lineJoin = "round";
+      D.wires.forEach(function (w) {
+        g.beginPath(); g.moveTo(w[0], w[1]); for (var i = 2; i < w.length; i += 2) g.lineTo(w[i], w[i + 1]);
+        g.strokeStyle = "#0C3A1C"; g.lineWidth = 1.7; g.stroke();
+        g.strokeStyle = "rgba(70,150,90,.55)"; g.lineWidth = 0.5; g.stroke();
+      });
+      // a sparkle runs left to right every few seconds
+      if (t > nextSweep + 1.6) nextSweep = t + 4 + Math.random() * 3;
+      var sweepX = t >= nextSweep ? (t - nextSweep) / 1.2 * (D.w + 80) - 40 : -999;
+      var lv = [];
+      for (var i = 0; i < bl.length; i++) {
+        var b = bl[i];
+        if (b.off > 0) b.off -= dt; else if (Math.random() < dt * 0.02) b.off = 0.12 + Math.random() * 0.35;
+        var v = b.off > 0 ? 0.08 : 0.78 + 0.22 * Math.sin(t * b.sp + b.ph);
+        var dx = b.x - sweepX; if (dx > -26 && dx < 26) v = Math.min(1.35, v + 0.6 * (1 - Math.abs(dx) / 26));
+        lv.push(v);
+      }
+      // glows first, added together, so the letters bloom
+      g.globalCompositeOperation = "lighter";
+      for (i = 0; i < bl.length; i++) {
+        b = bl[i]; var G = spr[b.col][b.ln].gl, gx = b.x + Math.cos(b.a - Math.PI / 2) * SIZE[b.ln].l * 0.55, gy = b.y + Math.sin(b.a - Math.PI / 2) * SIZE[b.ln].l * 0.55;
+        g.globalAlpha = Math.min(1, lv[i] * lv[i] * 0.8);
+        g.drawImage(G.c, gx - G.r, gy - G.r, G.r * 2, G.r * 2);
+      }
+      g.globalCompositeOperation = "source-over";
+      // then each bulb: the dark glass, with the lit glass over it as bright as it is right now
+      for (i = 0; i < bl.length; i++) {
+        b = bl[i]; var S = spr[b.col][b.ln];
+        g.setTransform(k, 0, 0, k, 0, 0); g.translate(b.x, b.y); g.rotate(b.a);
+        g.globalAlpha = 1; g.drawImage(S.off.c, -S.off.w / 2, -S.off.h + 1 + SIZE[b.ln].l * 0.22, S.off.w, S.off.h);
+        g.globalAlpha = Math.min(1, lv[i]); g.drawImage(S.on.c, -S.on.w / 2, -S.on.h + 1 + SIZE[b.ln].l * 0.22, S.on.w, S.on.h);
+      }
+      g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    function theme(x) {
+      on = !!x;
+      var sign = document.querySelector("#screen-menu .mm-sign");
+      if (!sign) return;
+      if (on && !cv) {
+        cv = document.createElement("canvas"); cv.className = "xm-lights"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Casino Games 4 The Boys");
+        g = cv.getContext("2d"); sign.appendChild(cv);
+        addEventListener("resize", function () { if (cv && on) { spr = null; } });
+      }
+      if (cv) cv.hidden = !on;
+      if (on && !raf) { T0 = performance.now(); lastDraw = 0; spr = null; raf = requestAnimationFrame(frame); }
+      if (!on) { if (raf) cancelAnimationFrame(raf); raf = 0; if (idle) clearTimeout(idle); idle = 0; }
+    }
+    return { theme: theme };
+  })();
+
   var XmasFX = (function () {
     /* Christmas Week on the home screen: a real snowfall over the whole menu (big near flakes, small far
        ones, gusts of wind), snow building up along the bottom, and icicles plus a snow cap on the
@@ -77,6 +203,7 @@
       var lane = document.querySelector("#screen-menu .mm-lane.tourney");
       if (on && lane && !cap) { cap = document.createElement("span"); cap.className = "xm-cap"; cap.setAttribute("aria-hidden", "true"); lane.appendChild(cap); }
       if (cap) cap.hidden = !on;
+      XmasSign.theme(on);
       if (cv) cv.hidden = !on;
       if (on && !raf) { T0 = last = performance.now(); raf = requestAnimationFrame(frame); }
       if (!on) { if (raf) cancelAnimationFrame(raf); raf = 0; if (idle) clearTimeout(idle); idle = 0; }

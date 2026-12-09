@@ -23,6 +23,13 @@
   /* snow over the whole menu, never in the way of a tap */
   .xm-snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
   .xm-snow[hidden] { display: none; }
+  /* the sign in Christmas lights: the lit canvas takes the place of the two lines of type */
+  .xm-lights { display: none; }
+  html.xm #screen-menu .mm-sign { position: relative; padding: 8px 10px 6px; }
+  html.xm #screen-menu .mm-sign .mm-name, html.xm #screen-menu .mm-sign .mm-casino { display: none; }
+  html.xm #screen-menu .mm-sign .xm-lights:not([hidden]) { display: block; width: 100%; aspect-ratio: 340 / 136; }
+  html.xm #screen-menu .mm-sign::after { content: attr(data-ver); position: absolute; right: 12px; bottom: 6px; font: 10px var(--mono, ui-monospace, monospace);
+    letter-spacing: .08em; color: rgba(255,210,77,.6); }
   /* the box title in the Christmas lettering */
   html.xm .mm-lane.tourney .mm-hdr .nm { font-family: "Mountains of Christmas", var(--display) !important; font-weight: 700 !important; font-style: normal !important;
     font-size: min(9vw, 36px) !important; letter-spacing: .01em; white-space: nowrap; }
