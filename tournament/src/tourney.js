@@ -742,6 +742,7 @@
       if (typeof BleedFX !== "undefined") BleedFX.theme(b.status === "live" && isBleed(b.week));
       if (typeof XmasFX !== "undefined") XmasFX.theme(b.status === "live" && isXmas(b.week));
       if (b.status === "live" && isSmall(b.week)) document.documentElement.setAttribute("data-wk", "genpop");   // Gen Pop's card back
+      else if (b.status === "live" && isXmas(b.week)) document.documentElement.setAttribute("data-wk", "xmas");   // Christmas's
       else document.documentElement.removeAttribute("data-wk");
       var tb = $("tt-tree");
       if (tb) {

@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.80"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.81"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -1659,6 +1659,8 @@ _cbcss += "".join(f'  .cb-opt[data-cb="{k}"] i {{ background-image: url("{u}"); 
 # Gen Pop Week deals everyone its own back while that week is live (any mode), then hands back their pick
 _gpback = "data:image/webp;base64," + _b64.b64encode((here / "cardbacks" / "back_genpop.webp").read_bytes()).decode()
 _cbcss += f'  html[data-wk="genpop"] .card .back {{ background-image: url("{_gpback}") !important; }}\n'
+_xmback = "data:image/webp;base64," + _b64.b64encode((here / "cardbacks" / "back_xmas.webp").read_bytes()).decode()
+_cbcss += f'  html[data-wk="xmas"] .card .back {{ background-image: url("{_xmback}") !important; }}\n'
 _cbcss += """  .cb-box { width: 100%; max-width: 380px; margin-top: 14px; }
   .cb-box .hd { font-family: var(--display); font-size: 11px; letter-spacing: .16em; color: rgba(245,241,232,.8); text-align: center; margin-bottom: 8px; }
   .cb-row { display: grid; grid-template-columns: repeat(4, 64px); justify-content: center; gap: 12px 10px; }
