@@ -7,27 +7,81 @@
      #xmas on the address opens a practice tree that touches no money.
      ============================================================ */
   var XmasFX = (function () {
-    var on = false, snowEl = null;
+    /* Christmas Week on the home screen: a real snowfall over the whole menu (big near flakes, small far
+       ones, gusts of wind), snow building up along the bottom, and icicles plus a snow cap on the
+       tournament box. Never takes a tap, and stops drawing whenever the menu isn't on screen. */
+    var on = false, cv = null, g = null, raf = 0, idle = 0, fl = [], pile = null, W = 0, H = 0, R = 1, last = 0, T0 = 0, cap = null;
+    var SPR = null;
+    function sprite() {
+      SPR = document.createElement("canvas"); SPR.width = SPR.height = 32;
+      var s = SPR.getContext("2d"), rg = s.createRadialGradient(16, 16, 0, 16, 16, 16);
+      rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.45, "rgba(255,255,255,.9)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+      s.fillStyle = rg; s.fillRect(0, 0, 32, 32);
+    }
+    function flake(top) {
+      var z = Math.random();
+      return { x: Math.random() * (W + 160) - 80, y: top ? -10 - Math.random() * 60 : Math.random() * H,
+        r: 1.2 + z * z * 4.2 + Math.random() * 1, v: 35 + z * 110 + Math.random() * 30, a: 0.55 + z * 0.45, ph: Math.random() * 6.3, sw: 6 + Math.random() * 18, z: z };
+    }
+    var COL = 4, MAXP = 26;
+    function size() {
+      W = innerWidth; H = innerHeight; R = Math.min(2, devicePixelRatio || 1);
+      cv.width = W * R; cv.height = H * R; g.setTransform(R, 0, 0, R, 0, 0);
+      var n = Math.max(380, Math.min(1100, Math.round(W * H / 520)));
+      fl = []; for (var i = 0; i < n; i++) fl.push(flake(false));
+      pile = new Float32Array(Math.ceil(W / COL) + 1);
+    }
+    function showing() { var m = document.getElementById("screen-menu"); return on && !document.hidden && m && m.offsetParent !== null; }
+    function frame(now) {
+      raf = 0;
+      if (!showing()) { idle = setTimeout(function () { idle = 0; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, 800); return; }
+      var t = (now - T0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+      var wind = 25 + Math.sin(t * 0.5) * 35 + Math.sin(t * 1.9) * 14, nc = pile.length;
+      g.clearRect(0, 0, W, H);
+      for (var i = 0; i < fl.length; i++) {
+        var f = fl[i];
+        f.y += f.v * dt; f.x += (wind * (0.4 + f.z) + Math.sin(t * 1.2 + f.ph) * f.sw) * dt;
+        var c = Math.max(0, Math.min(nc - 1, Math.round(f.x / COL)));
+        if (f.y >= H - pile[c]) {
+          if (f.x > 0 && f.x < W) pile[c] = Math.min(MAXP * (1 + Math.sin(c * 0.07) * 0.2 + Math.sin(c * 0.19 + 1) * 0.12), pile[c] + f.r * 1.4);
+          fl[i] = flake(true); continue;
+        }
+        if (f.x > W + 90) f.x -= W + 180; else if (f.x < -90) f.x += W + 180;
+        g.globalAlpha = f.a; g.drawImage(SPR, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+      }
+      g.globalAlpha = 1;
+      for (var j = 1; j < nc - 1; j++) pile[j] = pile[j] * 0.6 + (pile[j - 1] + pile[j + 1]) * 0.2;
+      pile[0] = pile[1]; pile[nc - 1] = pile[nc - 2];
+      var gg = g.createLinearGradient(0, H - MAXP * 1.3, 0, H);
+      gg.addColorStop(0, "rgba(244,249,255,.95)"); gg.addColorStop(1, "rgba(201,219,242,.95)");
+      g.fillStyle = gg; g.beginPath(); g.moveTo(0, H);
+      for (var x = 0; x < nc; x++) g.lineTo(x * COL, H - pile[x]);
+      g.lineTo(W, H); g.closePath(); g.fill();
+      raf = requestAnimationFrame(frame);
+    }
     function theme(x) {
       x = !!x;
       if (x === on) return;
       on = x;
       document.documentElement.classList.toggle("xm", on);
-      if (on && !snowEl) {
-        snowEl = document.createElement("div");
-        snowEl.className = "xm-snow"; snowEl.setAttribute("aria-hidden", "true");
-        var h = "";
-        for (var i = 0; i < 36; i++) {
-          var x0 = Math.random() * 100, sz = 2 + Math.random() * 4, dur = 7 + Math.random() * 9, dl = -Math.random() * dur, dr = (Math.random() * 40 - 20);
-          h += '<i style="left:' + x0.toFixed(1) + "%;width:" + sz.toFixed(1) + "px;height:" + sz.toFixed(1) + "px;animation-duration:" + dur.toFixed(1) +
-               "s;animation-delay:" + dl.toFixed(1) + "s;--dx:" + dr.toFixed(0) + 'px"></i>';
-        }
-        snowEl.innerHTML = h;
-        var menu = document.getElementById("screen-menu");
-        (menu || document.body).appendChild(snowEl);
+      var menu = document.getElementById("screen-menu");
+      if (on && !cv) {
+        sprite();
+        cv = document.createElement("canvas"); cv.className = "xm-snow"; cv.setAttribute("aria-hidden", "true");
+        g = cv.getContext("2d");
+        (menu || document.body).appendChild(cv);
+        size();
+        addEventListener("resize", function () { if (cv) size(); });
       }
-      if (snowEl) snowEl.hidden = !on;
+      // the snow cap on the tournament box
+      var lane = document.querySelector("#screen-menu .mm-lane.tourney");
+      if (on && lane && !cap) { cap = document.createElement("span"); cap.className = "xm-cap"; cap.setAttribute("aria-hidden", "true"); lane.appendChild(cap); }
+      if (cap) cap.hidden = !on;
+      if (cv) cv.hidden = !on;
+      if (on && !raf) { T0 = last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (!on) { if (raf) cancelAnimationFrame(raf); raf = 0; if (idle) clearTimeout(idle); idle = 0; }
     }
+    if (/(^|[#&])xmashome\b/.test(location.hash)) addEventListener("load", function () { theme(true); });
     return { theme: theme };
   })();
 
