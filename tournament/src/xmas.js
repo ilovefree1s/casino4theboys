@@ -134,7 +134,7 @@
 
   var XmasFX = (function () {
     /* Christmas Week on the home screen: a real snowfall over the whole menu (big near flakes, small far
-       ones, gusts of wind), snow building up along the bottom, and icicles plus a snow cap on the
+       ones, gusts of wind), snow building up along the bottom, and icicles on the
        tournament box. Never takes a tap, and stops drawing whenever the menu isn't on screen. */
     var on = false, cv = null, g = null, raf = 0, idle = 0, fl = [], pile = null, W = 0, H = 0, R = 1, last = 0, T0 = 0, cap = null;
     var SPR = null;
@@ -199,10 +199,6 @@
         size();
         addEventListener("resize", function () { if (cv) size(); });
       }
-      // the snow cap on the tournament box
-      var lane = document.querySelector("#screen-menu .mm-lane.tourney");
-      if (on && lane && !cap) { cap = document.createElement("span"); cap.className = "xm-cap"; cap.setAttribute("aria-hidden", "true"); lane.appendChild(cap); }
-      if (cap) cap.hidden = !on;
       XmasSign.theme(on);
       if (cv) cv.hidden = !on;
       if (on && !raf) { T0 = last = performance.now(); raf = requestAnimationFrame(frame); }

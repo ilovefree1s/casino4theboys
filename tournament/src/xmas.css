@@ -37,12 +37,6 @@
   html.xm .mm-lane.tourney::after { content: ""; position: absolute; left: 14px; right: 14px; top: calc(100% - 1px); height: 32px; pointer-events: none; z-index: 1;
     background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='i' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23F4FAFF'/%3E%3Cstop offset='.55' stop-color='%23BFE0FF' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%2399CCFF' stop-opacity='.55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23i)' d='M0 0h120v2.5l-3 0-1.6 9-1.6-9h-4l-1.2 5-1.2-5h-3.5l-2.2 15-2.2-15h-4l-1 4-1-4h-3l-1.8 10-1.8-10h-4.4l-1.3 6-1.3-6h-3l-2.5 19-2.5-19h-3.6l-1 4-1-4h-3.4l-1.7 11-1.7-11h-4l-1.2 6-1.2-6h-3.2l-2.3 16-2.3-16h-4l-1 3.5-1-3.5h-3.2l-1.6 9-1.6-9h-4l-1.4 7-1.4-7h-3l-2 13-2-13h-4l-1 4-1-4H0z'/%3E%3C/svg%3E") 0 0 / 220px 32px repeat-x;
     filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)) drop-shadow(0 0 4px rgba(150,200,255,.35)); }
-  /* snow piled on top of the box, with the lights strung just under it */
-  .xm-cap { display: none; }
-  html.xm .mm-lane.tourney .xm-cap:not([hidden]) { display: block; position: absolute; left: 6px; right: 6px; top: -11px; height: 15px; pointer-events: none; z-index: 3;
-    background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 15' preserveAspectRatio='none'%3E%3Cpath fill='%23F4F9FF' d='M0 15V9c4-1 6-6 12-6 5 0 7 4 12 4s8-6 15-6 9 5 14 5 7-3 12-3 8 4 13 4 9-6 16-6 8 5 13 5 6-3 11-3 8 5 14 5 9-6 15-6 7 4 12 4 6-3 11-3 8 5 14 5 4 0 6 1v6z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-    filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
-  html.xm .mm-lane.tourney::before { top: 3px; }
   @media (prefers-reduced-motion: reduce) { .xm-snow { display: none; } html.xm .mm-lane.tourney::before { animation: none; } }
 
   /* ---- the tree ---- */
