@@ -273,7 +273,7 @@
       // whatever they send says which table they're sitting at
       if (b.table && b.t !== "bye") { if (!friend) friend = { table: b.table, s: null }; else if (friend.table !== b.table) { friend.table = b.table; friend.s = null; } }
       if (b.t === "game") { follow(b.game); seatDraw(); return; }
-      if (b.t === "bye") { if (chal) endChal(room.host ? "host" : "guest"); closed(room ? room.other + " left the table" : ""); return; }
+      if (b.t === "bye") { if (chal) endChal(room.host ? "host" : "guest"); closed(room ? room.other + " left the party" : ""); return; }
       if (b.t === "chal") { if (!chal) chalBanner(b); return; }
       if (b.t === "chalno") { toast(room.other + " said no to the challenge"); return; }
       if (b.t === "chalok") { if (!chal && canChallenge()) startChal(b.stake, b.x, b.n); return; }
@@ -294,7 +294,7 @@
         if (!j || !j.ok) { if (j && j.error === "gone") closed(""); return; }
         var was = room.status;
         room.status = j.status; room.game = j.game; room.money = j.money;
-        if (j.status === "closed") { closed(room.other + " left the table"); return; }
+        if (j.status === "closed") { closed(room.other + " left the party"); return; }
         if (was === "invited" && j.status === "open") { toast(room.other + " is in"); if (TABLES[table] && screenNow() === TABLES[table]) moveTo(table); }
         (j.msgs || []).forEach(function (m) { last = Math.max(last, m.id); handle(m.b); });
       }).catch(function () {}).then(function () {
@@ -399,7 +399,7 @@
       if (chal) { send({ t: "chalend", win: room.host ? "guest" : "host" }); endChal(room.host ? "guest" : "host"); }
       send({ t: "bye" });
       call("c4tb_vs_leave", { p_room: r }).catch(function () {});
-      closed("You left the table");
+      closed("You left the party");
     }
 
     // ---- on screen: the VS button, the invite sheet, the invite banner, the friend's seat ----
@@ -496,12 +496,12 @@
                '<div class="lbl">OR THE BIGGER STACK AFTER</div>' + opt("n", [20, 30, 50], function (v) { return v + " hands"; }) +
                '<button type="button" class="go">SEND CHALLENGE</button>'
              : '<div class="sub dim">' + (room.money === "free" ? "Challenges are for real wallets." : TT.on ? "Challenges use campaign wallets, not the tournament." : "") + "</div>") +
-        '<button type="button" class="leave">' + (chal ? "LEAVE (FORFEITS THE CHALLENGE)" : "LEAVE THE TABLE") + "</button></div>";
+        '<button type="button" class="leave">' + (chal ? "LEAVE PARTY (FORFEITS THE CHALLENGE)" : "LEAVE PARTY") + "</button></div>";
       s.querySelector(".x").onclick = closeSheet;
       [].forEach.call(s.querySelectorAll("[data-k]"), function (b) { b.onclick = function () { CH[b.getAttribute("data-k")] = +b.getAttribute("data-v"); sheet(); }; });
       var go = s.querySelector(".go"); if (go) go.onclick = propose;
       var lv = s.querySelector(".leave");
-      lv.onclick = function () { if (lv.classList.contains("arm")) { closeSheet(); leave(); } else { lv.classList.add("arm"); lv.textContent = "TAP AGAIN TO LEAVE"; } };
+      lv.onclick = function () { if (lv.classList.contains("arm")) { closeSheet(); leave(); } else { lv.classList.add("arm"); lv.textContent = "TAP AGAIN TO LEAVE THE PARTY"; } };
     }
     function where(at) {
       return at === "menu" ? "on the menu" : at === "lobby" ? "in the lobby" : at === "blackjack" ? "at blackjack"
