@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.97"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.98"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2256,8 +2256,11 @@ _bbrows = 'E.BAD_BEAT.slice(1).map(function (r) {\n            return [E.CAT[r[0
 for _a, _b in [("    var E = UTH, SHORTD = false;", "    var E = UTH, SHORTD = false, HU = false, variant = \"\";\n"
                 "    /** The Odds chart: what a win pays, then what it pays when a straight or better loses. */\n"
                 "    function huOdds() {\n"
-                "      return E.BLIND.map(function (r) { return [E.CAT[r[0]], r[1] === 1.5 ? \"3-to-2\" : fmt(r[1]) + \"-to-1\"]; })\n"
-                "        .concat([[\"<b>LOSE WITH</b>\", \"\"]]).concat(E.ODDS_BB.map(function (r) { return [E.CAT[r[0]], fmt(r[1]) + \"-to-1\"]; }));\n"
+                "      // two columns, like the felt: what a win pays, and what a straight or better pays when it loses\n"
+                "      var bb = {}; E.ODDS_BB.forEach(function (r) { bb[r[0]] = r[1]; });\n"
+                "      return E.BLIND.map(function (r) {\n"
+                "        return [E.CAT[r[0]], (r[1] === 1.5 ? \"3:2\" : fmt(r[1])) + \" · \" + (bb[r[0]] ? fmt(bb[r[0]]) : \"—\")];\n"
+                "      });\n"
                 "    }"),
                ("    var PLAY_OPTIONS = { preflop: [4, 3], flop: [2], river: [1] };",
                 "    var PLAY_STD = { preflop: [4, 3], flop: [2], river: [1] }, PLAY_HU = { preflop: [3, 2, 1], flop: [2, 1], river: [1] }, PLAY_OPTIONS = PLAY_STD;"),
@@ -2268,14 +2271,14 @@ for _a, _b in [("    var E = UTH, SHORTD = false;", "    var E = UTH, SHORTD = f
                ('"Check, or raise 3x or 4x"', '(HU ? "Check, or raise 1x to 3x" : "Check, or raise 3x or 4x")'),
                ('"Check, or raise 2x"', '(HU ? "Check, or raise 1x or 2x" : "Check, or raise 2x")'),
                ('paysHtml("BAD BEAT", ' + _bbrows + ')',
-                '(HU ? paysHtml("POCKET BONUS", E.POCKET.map(function (r) { return [r[0], r[1] + "-to-1"]; })) : paysHtml("BAD BEAT", ' + _bbrows + '))'),
+                '(HU ? paysHtml("<span style=\\"white-space:nowrap;letter-spacing:.04em\\">POCKET BONUS</span>", E.POCKET.map(function (r) { return [r[0], r[1] + "-to-1"]; })) : paysHtml("BAD BEAT", ' + _bbrows + '))'),
                ('spotHtml("uth-badbeat", "dia", "BAD<br>BEAT",', 'spotHtml("uth-badbeat", "dia", HU ? "POCKET<br>BONUS" : "BAD<br>BEAT",'),
                ('spotHtml("uth-trips", "dia", "TRIPS",', 'spotHtml("uth-trips", "dia", HU ? "TRIPS<br>PLUS" : "TRIPS",'),
                ('paysHtml("TRIPS", odds(E.TRIPS))', 'paysHtml(HU ? "TRIPS PLUS" : "TRIPS", odds(E.TRIPS))'),
                ('spotHtml("uth-blind", "ring", "BLIND",', 'spotHtml("uth-blind", "ring", HU ? "ODDS" : "BLIND",'),
                ('["Before the Flop", "3x or 4x"], ["After the Flop", "2x"], ["On the River", "1x"]',
                 '["Before the Flop", HU ? "1x to 3x" : "3x or 4x"], ["After the Flop", HU ? "1x or 2x" : "2x"], ["On the River", "1x"]'),
-               ('paysHtml("BLIND", odds(E.BLIND))', '(HU ? paysHtml("ODDS", huOdds()) : paysHtml("BLIND", odds(E.BLIND)))'),
+               ('paysHtml("BLIND", odds(E.BLIND))', '(HU ? paysHtml("<span style=\\"white-space:nowrap;letter-spacing:.03em\\">ODDS · WIN · BAD BEAT</span>", huOdds()) : paysHtml("BLIND", odds(E.BLIND)))'),
                ('"Not enough for the ante and blind"', '(HU ? "Not enough for the ante and odds" : "Not enough for the ante and blind")'),
                ('var amount = spot === "badbeat" ? allowBadBeat(doubleBadBeat(lim), affordable, badBeat)\n        : allow(lim, affordable, side ? trips : ante, side);',
                 'var amount = spot === "badbeat" && !HU ? allowBadBeat(doubleBadBeat(lim), affordable, badBeat)\n        : allow(lim, affordable, side ? trips : spot === "badbeat" ? badBeat : ante, side || spot === "badbeat");'),

@@ -353,12 +353,18 @@
     function confirmLeave() { return btn.classList.contains("arm") ? true : (btn.classList.add("arm"), bar(), setTimeout(function () { btn.classList.remove("arm"); bar(); }, 2500), false); }
     function bar() {
       var scr = screenNow(), show = !!TABLES[table] && scr === TABLES[table] || scr === "lobby";
-      if (!btn.parentNode) document.body.appendChild(btn);
       btn.style.display = show && auth().name ? "" : "none";
       if (!show) return;
-      // sit in the top bar, just right of SAVE SEAT
+      // it lives in the top bar itself, right after SAVE SEAT (or the back button), so it moves with the bar
       var ref = document.querySelector(".screen.on #seat-btn") || document.querySelector(".screen.on [id$=-back]");
-      if (ref) { var r = ref.getBoundingClientRect(); btn.style.top = r.top + "px"; btn.style.height = r.height + "px"; btn.style.left = (r.right + 8) + "px"; }
+      if (ref) {
+        var bar0 = ref.parentNode;
+        if (btn.parentNode !== bar0) bar0.appendChild(btn);
+        if (getComputedStyle(bar0).position === "static") bar0.style.position = "relative";
+        // pinned to the bar just right of SAVE SEAT: it scrolls with the bar and takes no room from its buttons
+        var rr = ref.getBoundingClientRect(), pr = bar0.getBoundingClientRect();
+        btn.style.left = (rr.right - pr.left + 8) + "px"; btn.style.top = (rr.top - pr.top) + "px"; btn.style.height = rr.height + "px";
+      }
       btn.classList.toggle("live", !!room);
       btn.innerHTML = !room ? "VS" : btn.classList.contains("arm") ? "LEAVE?" : (room.status === "invited" ? "…" : "") + esc(room.other);
       // the table's message line says what we're waiting for
