@@ -34,8 +34,10 @@
     function open() { return !!room && room.status === "open"; }
     /** Vs mode is live at this table right now: the room's open, it's set at this table, and I'm sitting at it. */
     function at(scr) { return open() && room.game === table && TABLES[table] === scr && screenNow() === scr; }
+    var sentAt = 0;
     function send(body) {
       if (!room) return;
+      sentAt = Date.now();
       body.table = table;
       call("c4tb_vs_send", { p_room: room.room, p_body: body }).catch(function () {});
     }
@@ -59,6 +61,93 @@
     /** A card for the dealer or the board. */
     function house() { return shoe.cards[shoe.h++]; }
 
+
+    // ---- CHALLENGE: a side bet between the two seats, on top of sitting together ----
+    /* Either seat proposes it from the table sheet: a stake (a share of the SMALLER campaign wallet, so both
+       can cover it), a target (first to 2x, 3x or 5x the stake) and a hand limit. On ACCEPT both wallets put
+       the stake up, and each player bets from a challenge stack of that size instead of the wallet. Bust
+       (can't cover the table minimum) and you lose; reach the target and you win; at the hand limit the
+       bigger stack wins (level: both stakes back). The winner's wallet takes both stakes. Leaving forfeits.
+       Campaign wallets only: tournament money never moves between players. */
+    var chal = null;            // { room, stake, x, n, played, stack, fs (their stack) }
+    var CHKEY = "ftb.vs.chal";
+    var g0 = Shell.getBankroll, s0 = Shell.setBankroll;
+    function walletNow() { return g0.call(Shell); }
+    function saveChal() { try { if (chal) localStorage.setItem(CHKEY, JSON.stringify(chal)); else localStorage.removeItem(CHKEY); } catch (e) {} }
+    // while a challenge runs, the table bets the challenge stack, not the wallet
+    Shell.getBankroll = function () { return chal ? chal.stack : g0.apply(Shell, arguments); };
+    Shell.setBankroll = function (v) { if (chal) { chal.stack = Math.max(0, Math.round(v)); saveChal(); return; } return s0.apply(Shell, arguments); };
+    ["canTakeMarker", "canOfferMarker"].forEach(function (k) { var f = Shell[k]; Shell[k] = function () { return chal ? false : f.apply(Shell, arguments); }; });
+    (function () { var f = Shell.demoteIfBroke; Shell.demoteIfBroke = function () { if (!chal) return f.apply(Shell, arguments); }; })();
+    (function () { var f = Shell.gate; Shell.gate = function () { return chal ? false : f.apply(Shell, arguments); }; })();
+    var myPhase = "";
+    function idle() { return myPhase === "" || myPhase === "betting" || myPhase === "result"; }
+    /** Sit back down at the table so it picks up the stack it should be betting (challenge or wallet). */
+    function reseat() {
+      var b = document.getElementById(table);
+      if (b && TABLES[table] && screenNow() === TABLES[table]) b.click();
+    }
+    function canChallenge() { return open() && room.money === "real" && !TT.on && Shell.mode === "campaign"; }
+    var CH = { pct: 25, x: 3, n: 30 };
+    function propose() {
+      if (!canChallenge()) { toast("Challenges use campaign wallets"); return; }
+      send({ t: "chal", pct: CH.pct, x: CH.x, n: CH.n, w: walletNow() });
+      toast("Challenge sent to " + room.other); closeSheet();
+    }
+    function chalBanner(b) {
+      var old = document.getElementById("vs-banner"); if (old) old.remove();
+      var stake = stakeFor(b.pct, b.w);
+      var e = el("div", "", '<span class="t"><b>' + esc(room.other) + "</b> challenges you: <b>$" + fmt(stake) + "</b> each, first to $" + fmt(stake * b.x) +
+        " or the bigger stack after " + b.n + ' hands</span><button type="button" class="y">ACCEPT</button><button type="button" class="n">NO</button>');
+      e.id = "vs-banner"; document.body.appendChild(e);
+      e.querySelector(".y").onclick = function () {
+        e.remove();
+        if (!canChallenge()) { toast("Challenges use campaign wallets"); send({ t: "chalno" }); return; }
+        var s = stakeFor(b.pct, b.w);
+        if (s < 25) { toast("Not enough in the wallets for that"); send({ t: "chalno" }); return; }
+        send({ t: "chalok", stake: s, x: b.x, n: b.n });
+        startChal(s, b.x, b.n);
+      };
+      e.querySelector(".n").onclick = function () { e.remove(); send({ t: "chalno" }); };
+    }
+    function stakeFor(pct, theirs) { return Math.floor(Math.min(walletNow(), theirs || 0) * pct / 100 / 25) * 25; }
+    function startChal(stake, x, n) {
+      if (!idle()) { setTimeout(function () { startChal(stake, x, n); }, 500); return; }
+      s0.call(Shell, walletNow() - stake);
+      chal = { room: room.room, stake: stake, x: x, n: n, played: 0, stack: stake, fs: stake, roomKey: store.getStr(wkey("room"), "") };
+      saveChal(); toast("Challenge on: $" + fmt(stake) + " each"); reseat(); bar();
+    }
+    /** After each hand (the host calls it): has anyone bust, reached the target, or run out of hands? */
+    function judge() {
+      if (!chal || !room || !room.host) return;
+      if (myPhase !== "result" || !friend || !friend.s || friend.s.p !== "result" || friend.s.r !== chal.played) return;
+      var min = (Shell.limits() && Shell.limits().min) || 5, me = chal.stack, them = friend.s.k == null ? chal.fs : friend.s.k;
+      var target = chal.stake * chal.x, win = null;
+      if (me < min && them < min) win = me === them ? "draw" : me > them ? "host" : "guest";
+      else if (me < min) win = "guest";
+      else if (them < min) win = "host";
+      else if (me >= target || them >= target) win = me === them ? "draw" : me > them ? "host" : "guest";
+      else if (chal.played >= chal.n) win = me === them ? "draw" : me > them ? "host" : "guest";
+      if (win) { send({ t: "chalend", win: win }); endChal(win); }
+    }
+    function endChal(win) {
+      if (!chal) return;
+      var mine = room && room.host ? "host" : "guest", c = chal, pot = c.stake * 2;
+      chal = null; saveChal();
+      if (c.roomKey) store.setStr(wkey("room"), c.roomKey);
+      if (win === "draw") { s0.call(Shell, walletNow() + c.stake); toast("Challenge drawn: your $" + fmt(c.stake) + " back"); }
+      else if (win === mine) { s0.call(Shell, walletNow() + pot); toast("You won the challenge! +$" + fmt(pot)); }
+      else toast((room ? room.other : "They") + " won the challenge");
+      setTimeout(reseat, 600); bar();
+    }
+    /** The score line under the table's message. */
+    function chalLine() {
+      if (!chal) return "";
+      var them = friend && friend.s && friend.s.k != null ? friend.s.k : chal.fs;
+      return "CHALLENGE · you $" + fmt(chal.stack) + " · " + (room ? room.other : "") + " $" + fmt(them) +
+        " · first to $" + fmt(chal.stake * chal.x) + " · hand " + Math.min(chal.played, chal.n) + "/" + chal.n;
+    }
+
     // ---- the gates: DEAL waits for both bets, the dealer waits for both players ----
     var builder = null;
     function tryDeal() {
@@ -73,6 +162,7 @@
     function go(seed) {
       myReady = false; friendReady = false; myDone = false; friendDone = false;
       startRound(seed, builder); roundOn = true;
+      if (chal) { chal.played++; saveChal(); }
       var fn = waits.deal; waits.deal = null; pass.deal = true;
       bar();
       if (fn) fn();
@@ -108,7 +198,9 @@
     /** s: { cards: [[card...]], bet, net, phase, show } (show: let them see my cards face up). */
     function state(s) {
       if (!at(TABLES[table] || "")) return;
-      var slim = { b: s.bet || 0, n: s.net == null ? null : s.net, p: s.phase || "", v: !!s.show,
+      myPhase = s.phase || "";
+      if (myPhase === "result") setTimeout(judge, 300);
+      var slim = { b: s.bet || 0, n: s.net == null ? null : s.net, p: s.phase || "", v: !!s.show, k: chal ? chal.stack : null, r: chal ? chal.played : null,
         c: (s.cards || []).map(function (h) { return h.map(function (c) { return c.rank + c.suit; }); }) };
       var j = JSON.stringify(slim);
       if (j === lastSent) return;
@@ -123,10 +215,16 @@
 
     // ---- what comes in ----
     function handle(b) {
-      if (b.t === "game") { follow(b.game); return; }
-      if (b.t === "bye") { closed(room ? room.other + " left the table" : ""); return; }
+      // whatever they send says which table they're sitting at
+      if (b.table && b.t !== "bye") { if (!friend) friend = { table: b.table, s: null }; else if (friend.table !== b.table) { friend.table = b.table; friend.s = null; } }
+      if (b.t === "game") { follow(b.game); seatDraw(); return; }
+      if (b.t === "bye") { if (chal) endChal(room.host ? "host" : "guest"); closed(room ? room.other + " left the table" : ""); return; }
+      if (b.t === "chal") { if (!chal) chalBanner(b); return; }
+      if (b.t === "chalno") { toast(room.other + " said no to the challenge"); return; }
+      if (b.t === "chalok") { if (!chal && canChallenge()) startChal(b.stake, b.x, b.n); return; }
+      if (b.t === "chalend") { endChal(b.win); return; }
       if (b.table && b.table !== table && b.t !== "state") return;
-      if (b.t === "state") { friend = { table: b.table, s: b.s, at: Date.now() }; seatDraw(); }
+      if (b.t === "state") { friend = { table: b.table, s: b.s, at: Date.now() }; if (chal && b.s && b.s.k != null) { chal.fs = b.s.k; saveChal(); } seatDraw(); judge(); }
       else if (b.t === "ready") { friendReady = true; tryDeal(); }
       else if (b.t === "deal") { if (!room.host && waits.deal) go(b.seed); }
       else if (b.t === "done") { friendDone = true; tryDealer(); }
@@ -149,6 +247,7 @@
     }
     function closed(why) {
       var fns = [waits.deal, waits.dealer];
+      if (chal) endChal("draw");
       room = null; friend = null; roundOn = false; shoe = null; waits = {}; pass = {}; myReady = friendReady = myDone = friendDone = false;
       clearTimeout(pollT);
       if (why) toast(why);
@@ -203,6 +302,14 @@
         invites = (j.invites || []).filter(function (r) { return r.status === "invited"; });
         invites.forEach(function (r) { if (!seenInv[r.room]) { seenInv[r.room] = 1; banner(r); } });
         if (j.mine && (!room || room.room !== j.mine.room) && j.mine.status === "open") { room = j.mine; last = 0; poll(); classes(); }
+        if (!chalChecked) {
+          chalChecked = true;
+          var saved = null; try { saved = JSON.parse(localStorage.getItem(CHKEY) || "null"); } catch (e) {}
+          if (saved) {
+            if (room && room.room === saved.room) chal = saved;
+            else { s0.call(Shell, walletNow() + saved.stake); if (saved.roomKey) store.setStr(wkey("room"), saved.roomKey); try { localStorage.removeItem(CHKEY); } catch (e) {} toast("Challenge ended without a result: your $" + fmt(saved.stake) + " is back"); }
+          }
+        }
         if (sheetOn) sheet();
       }).catch(function () {}).then(function () { pingT = setTimeout(ping, sheetOn ? 3000 : 8000); });
     }
@@ -232,6 +339,7 @@
     function leave() {
       if (!room) return;
       var r = room.room;
+      if (chal) { send({ t: "chalend", win: room.host ? "guest" : "host" }); endChal(room.host ? "guest" : "host"); }
       send({ t: "bye" });
       call("c4tb_vs_leave", { p_room: r }).catch(function () {});
       closed("You left the table");
@@ -241,7 +349,7 @@
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     var btn = el("button", "vs-btn"); btn.type = "button"; btn.id = "vs-btn";
-    btn.addEventListener("click", function () { if (room) { if (confirmLeave()) leave(); } else openSheet(); });
+    btn.addEventListener("click", function () { openSheet(); });
     function confirmLeave() { return btn.classList.contains("arm") ? true : (btn.classList.add("arm"), bar(), setTimeout(function () { btn.classList.remove("arm"); bar(); }, 2500), false); }
     function bar() {
       var scr = screenNow(), show = !!TABLES[table] && scr === TABLES[table] || scr === "lobby";
@@ -254,12 +362,12 @@
       btn.classList.toggle("live", !!room);
       btn.innerHTML = !room ? "VS" : btn.classList.contains("arm") ? "LEAVE?" : (room.status === "invited" ? "…" : "") + esc(room.other);
       // the table's message line says what we're waiting for
-      var w = waiting(), m = document.querySelector(".screen.on #bj-message, .screen.on #uth-message");
+      var w = [waiting(), chalLine()].filter(Boolean).join("\n"), m = document.querySelector(".screen.on #bj-message, .screen.on #uth-message");
       var tag = document.getElementById("vs-wait");
       if (w && m) { if (!tag) { tag = el("div"); tag.id = "vs-wait"; } tag.textContent = w; m.parentNode.insertBefore(tag, m.nextSibling); }
       else if (tag) tag.remove();
     }
-    var sheetOn = false, money = "real";
+    var sheetOn = false, money = "real", chalChecked = false;
     function openSheet() {
       if (!auth().name) { toast("Pick your name in the tournament first"); return; }
       money = Shell.mode === "testing" ? "free" : "real";
@@ -270,7 +378,8 @@
       var s = document.getElementById("vs-sheet");
       if (!s) { s = el("div"); s.id = "vs-sheet"; document.body.appendChild(s); s.addEventListener("click", function (e) { if (e.target === s) closeSheet(); }); }
       var g = TABLES[table] && screenNow() === TABLES[table] ? NAMES[table] : "";
-      s.innerHTML = '<div class="card"><div class="hd">VS MODE<button type="button" class="x">✕</button></div>' +
+      if (room) { roomSheet(s, g); return; }
+      s.innerHTML = '<div class="vs-card"><div class="hd">VS MODE<button type="button" class="x">✕</button></div>' +
         '<div class="sub">' + (g ? "Invite someone to sit with you at <b>" + esc(g) + "</b>" : "Invite someone to your party. When you sit down at a table, they come with you.") + "</div>" +
         '<div class="money"><button type="button" data-m="real" class="' + (money === "real" ? "on" : "") + '">REAL WALLETS</button>' +
         '<button type="button" data-m="free" class="' + (money === "free" ? "on" : "") + '">FREE PLAY</button></div>' +
@@ -281,6 +390,27 @@
       s.querySelector(".x").onclick = closeSheet;
       [].forEach.call(s.querySelectorAll("[data-m]"), function (b) { b.onclick = function () { money = b.getAttribute("data-m"); sheet(); }; });
       [].forEach.call(s.querySelectorAll("[data-n]"), function (b) { b.onclick = function () { invite(b.getAttribute("data-n"), money); }; });
+    }
+    function opt(key, vals, fmtv) {
+      return '<div class="opts">' + vals.map(function (v) { return '<button type="button" data-k="' + key + '" data-v="' + v + '" class="' + (CH[key] === v ? "on" : "") + '">' + fmtv(v) + "</button>"; }).join("") + "</div>";
+    }
+    function roomSheet(s, g) {
+      var can = canChallenge() && !chal && room.status === "open";
+      var them = friend && friend.s && friend.s.w;
+      s.innerHTML = '<div class="vs-card"><div class="hd">' + esc(room.other.toUpperCase()) + '<button type="button" class="x">✕</button></div>' +
+        '<div class="sub">' + (room.status === "invited" ? "Waiting for " + esc(room.other) + " to join…" : "Sitting together" + (g ? " at <b>" + esc(g) + "</b>" : "") + " · " + (room.money === "free" ? "free play" : "real wallets")) + "</div>" +
+        (chal ? '<div class="sub"><b>' + esc(chalLine()) + "</b></div>" :
+         can ? '<div class="lbl">CHALLENGE · a share of the smaller wallet, each</div>' + opt("pct", [10, 25, 50, 100], function (v) { return v + "%"; }) +
+               '<div class="lbl">FIRST TO</div>' + opt("x", [2, 3, 5], function (v) { return v + "x"; }) +
+               '<div class="lbl">OR THE BIGGER STACK AFTER</div>' + opt("n", [20, 30, 50], function (v) { return v + " hands"; }) +
+               '<button type="button" class="go">SEND CHALLENGE</button>'
+             : '<div class="sub dim">' + (room.money === "free" ? "Challenges are for real wallets." : TT.on ? "Challenges use campaign wallets, not the tournament." : "") + "</div>") +
+        '<button type="button" class="leave">' + (chal ? "LEAVE (FORFEITS THE CHALLENGE)" : "LEAVE THE TABLE") + "</button></div>";
+      s.querySelector(".x").onclick = closeSheet;
+      [].forEach.call(s.querySelectorAll("[data-k]"), function (b) { b.onclick = function () { CH[b.getAttribute("data-k")] = +b.getAttribute("data-v"); sheet(); }; });
+      var go = s.querySelector(".go"); if (go) go.onclick = propose;
+      var lv = s.querySelector(".leave");
+      lv.onclick = function () { if (lv.classList.contains("arm")) { closeSheet(); leave(); } else { lv.classList.add("arm"); lv.textContent = "TAP AGAIN TO LEAVE"; } };
     }
     function where(at) {
       return at === "menu" ? "on the menu" : at === "lobby" ? "in the lobby" : at === "blackjack" ? "at blackjack"
@@ -338,7 +468,11 @@
       // its bottom lines up with the pay table's, so it grows upward into open felt, never down onto the buttons
       seatEl.style.top = Math.max(60, ar.bottom - seatEl.offsetHeight) + "px";
     }
-    setInterval(function () { bar(); classes(); seatDraw(); }, 1000);
+    setInterval(function () {
+      bar(); classes(); seatDraw();
+      // sitting at the table together: check in every few seconds so the other seat always knows I'm here
+      if (open() && TABLES[table] && screenNow() === TABLES[table] && Date.now() - sentAt > 5000) send({ t: "hi" });
+    }, 1000);
     addEventListener("load", function () { setTimeout(ping, 1500); });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { ping(); if (room) poll(); } });
 

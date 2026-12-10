@@ -4,7 +4,7 @@
   .vs-btn.live { border-color: #3DFF8A; color: #CFFFE2; background: rgba(0,40,18,.85); box-shadow: 0 0 12px rgba(61,255,138,.4); letter-spacing: .04em; text-transform: uppercase; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vs-btn.arm { border-color: #FF5A5A; color: #FFD0D0; background: rgba(60,0,0,.9); }
   #vs-sheet { position: fixed; inset: 0; z-index: 2147481000; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 18px; }
-  #vs-sheet .card { width: 100%; max-width: 360px; background: #120916; border: 1.5px solid #FF4FD8; border-radius: 16px; padding: 14px 14px 12px; color: #F4E8F2; font-family: system-ui, sans-serif;
+  #vs-sheet .vs-card { width: 100%; max-width: 360px; background: #120916; border: 1.5px solid #FF4FD8; border-radius: 16px; padding: 14px 14px 12px; color: #F4E8F2; font-family: system-ui, sans-serif;
     box-shadow: 0 0 30px rgba(255,79,216,.25); }
   #vs-sheet .hd { display: flex; align-items: center; justify-content: space-between; font-weight: 900; letter-spacing: .24em; font-size: 14px; color: #FF7FE3; }
   #vs-sheet .x { background: none; border: none; color: #F4E8F2; font-size: 18px; }
@@ -42,3 +42,12 @@
   #vs-seat .vs-c.back { background: repeating-linear-gradient(45deg, #7A1030 0 3px, #4A0A1E 3px 6px); border: 1px solid #F6F3EE; }
   #vs-seat .vs-st { font-size: 11px; color: #CDB8C9; }
   #vs-seat .vs-st .w { color: #3DFF8A; font-weight: 800; } #vs-seat .vs-st .l { color: #FF6B6B; font-weight: 800; } #vs-seat .vs-st .p { color: #E8E0A0; font-weight: 800; }
+  #vs-sheet .lbl { margin: 10px 0 6px; font: 800 10px system-ui; letter-spacing: .18em; color: #9C8A98; }
+  #vs-sheet .opts { display: flex; gap: 6px; }
+  #vs-sheet .opts button { flex: 1; height: 34px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.18); background: transparent; color: #CDB8C9; font: 800 12px system-ui; }
+  #vs-sheet .opts button.on { border-color: #FFD24D; color: #FFE9A6; background: rgba(255,210,77,.12); }
+  #vs-sheet .go { width: 100%; height: 42px; margin-top: 14px; border-radius: 10px; border: 1.5px solid #FFD24D; background: rgba(255,210,77,.15); color: #FFE9A6; font: 900 13px system-ui; letter-spacing: .16em; }
+  #vs-sheet .leave { width: 100%; height: 38px; margin-top: 12px; border-radius: 10px; border: 1.5px solid rgba(255,90,90,.6); background: transparent; color: #FFB0B0; font: 800 11px system-ui; letter-spacing: .14em; }
+  #vs-sheet .leave.arm { background: rgba(255,60,60,.2); color: #fff; }
+  #vs-sheet .sub.dim { color: #8A7886; }
+  #vs-wait { white-space: pre-line; }
