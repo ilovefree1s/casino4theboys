@@ -169,8 +169,6 @@
   #vs-seat .vs-c.back { background: repeating-linear-gradient(45deg, #7A1030 0 3px, #4A0A1E 3px 6px); border: 1px solid #F6F3EE; }
   #vs-seat .vs-st { font-size: 11px; color: #CDB8C9; text-shadow: 0 1px 3px #000; }
   #vs-seat .vs-st .w { color: #3DFF8A; font-weight: 800; } #vs-seat .vs-st .l { color: #FF6B6B; font-weight: 800; } #vs-seat .vs-st .p { color: #E8E0A0; font-weight: 800; }
-    box-shadow: 0 0 14px rgba(255,79,216,.3); color: #F4E8F2; font: 12px/1.25 system-ui, sans-serif; pointer-events: none; }
-    justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
   #vs-sheet .lbl { margin: 10px 0 6px; font: 800 10px system-ui; letter-spacing: .18em; color: #9C8A98; }
   #vs-sheet .opts { display: flex; gap: 6px; }
   #vs-sheet .opts button { flex: 1; height: 34px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.18); background: transparent; color: #CDB8C9; font: 800 12px system-ui; }
@@ -180,5 +178,28 @@
   #vs-sheet .leave.arm { background: rgba(255,60,60,.2); color: #fff; }
   #vs-sheet .sub.dim { color: #8A7886; }
   #vs-wait { white-space: pre-line; }
-  /* the other seat's bets, on spots like mine */
-    font: 800 7px/1.05 system-ui; color: rgba(255,255,255,.55); text-align: center; letter-spacing: .04em; overflow: visible; }
+
+  /* ---- vs chat: a pull on the left edge, a panel that slides out over the felt ---- */
+  #vs-chat { position: fixed; left: max(0px, calc((100vw - min(432px, 100vw)) / 2)); top: 38%; z-index: 2147480000; display: none; align-items: flex-start; font-family: system-ui, sans-serif; }
+  #vs-chat.on { display: flex; }
+  #vs-chat .tab { width: 26px; height: 64px; padding: 0; border: 1.5px solid #FF4FD8; border-left: none; border-radius: 0 10px 10px 0; background: rgba(20,6,22,.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; order: 2; }
+  #vs-chat .tab .ic { font-size: 14px; line-height: 1; }
+  #vs-chat .tab .n { min-width: 16px; height: 16px; border-radius: 8px; background: #FF3B6B; color: #fff; font: 900 10px/16px system-ui; text-align: center; padding: 0 3px; }
+  #vs-chat .tab.ping { animation: vsPing 1.1s ease-in-out infinite; }
+  @keyframes vsPing { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,79,216,.75); transform: scale(1); } 50% { box-shadow: 0 0 0 7px rgba(255,79,216,0); transform: scale(1.08); } }
+  #vs-chat .panel { display: none; order: 1; width: min(280px, 78vw); background: rgba(18,8,20,.97); border: 1.5px solid #FF4FD8; border-left: none; border-radius: 0 14px 14px 0;
+    padding: 8px 10px 10px; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+  #vs-chat.open .panel { display: block; }
+  #vs-chat.open .tab { border-radius: 0 10px 10px 0; }
+  #vs-chat .hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  #vs-chat .hd .who { display: flex; align-items: center; gap: 7px; }
+  #vs-chat .hd .t { font-weight: 900; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #FF8FE6; }
+  #vs-chat .hd .x { background: none; border: none; color: #F4E8F2; font-size: 16px; padding: 2px 4px; }
+  #vs-chat .log { max-height: 34vh; min-height: 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 2px 0 6px; }
+  #vs-chat .msg { align-self: flex-start; max-width: 85%; padding: 6px 10px; border-radius: 12px 12px 12px 4px; background: #2C1430; color: #F4E8F2; font-size: 13px; line-height: 1.3; word-wrap: break-word; }
+  #vs-chat .msg.me { align-self: flex-end; border-radius: 12px 12px 4px 12px; background: #7A1C6A; }
+  #vs-chat .none { color: #9C8A98; font-size: 12px; text-align: center; padding: 14px 0; }
+  #vs-chat .in { display: flex; gap: 6px; }
+  #vs-chat .in input { flex: 1; min-width: 0; height: 34px; border-radius: 9px; border: 1.5px solid rgba(255,255,255,.2); background: #0C060E; color: #F4E8F2; padding: 0 10px; font-size: 16px; }
+  #vs-chat .in button { height: 34px; padding: 0 12px; border-radius: 9px; border: 1.5px solid #3DFF8A; background: rgba(61,255,138,.15); color: #CFFFE2; font: 900 11px system-ui; letter-spacing: .12em; }

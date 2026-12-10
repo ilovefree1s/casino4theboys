@@ -19,6 +19,49 @@
     var CARDTABLE = { blackjack: 1, doubledown: 1, breakout: 1 };
     /** Tables that draw their own spots: a ring with the bet's name under it. */
     var RINGS = { breakout: 1, threecard: 1, mstud: 1 };
+    // ---- CHAT: a drawer on the left edge, folded away until you pull it; it pulses when they say something ----
+    var chatLog = [], unread = 0, chatOpen = false;
+    var chatEl = el("div"); chatEl.id = "vs-chat";
+    chatEl.innerHTML = '<button type="button" class="tab" aria-label="Chat"><span class="ic">💬</span><span class="n"></span></button>' +
+      '<div class="panel"><div class="hd"><span class="who"></span><button type="button" class="x" aria-label="Close">✕</button></div>' +
+      '<div class="log"></div><form class="in"><input type="text" maxlength="140" placeholder="Say something…" autocomplete="off" enterkeyhint="send">' +
+      '<button type="submit">SEND</button></form></div>';
+    document.body.appendChild(chatEl);
+    chatEl.querySelector(".tab").onclick = function () { chatOpen = !chatOpen; if (chatOpen) unread = 0; chatDraw(); if (chatOpen) chatEl.querySelector("input").focus(); };
+    chatEl.querySelector(".x").onclick = function () { chatOpen = false; chatDraw(); };
+    chatEl.querySelector("form").onsubmit = function (e) {
+      e.preventDefault();
+      var inp = chatEl.querySelector("input"), m = inp.value.trim().slice(0, 140);
+      if (!m || !open()) return;
+      send({ t: "chat", m: m }); chatLog.push({ me: true, m: m }); inp.value = ""; chatDraw();
+    };
+    function chatGot(m) {
+      if (!m) return;
+      chatLog.push({ me: false, m: String(m).slice(0, 140) });
+      if (chatLog.length > 60) chatLog.shift();
+      if (!chatOpen) {
+        unread++;
+        // pulse once more for each new message
+        var tab = chatEl.querySelector(".tab"); tab.classList.remove("ping"); void tab.offsetWidth; tab.classList.add("ping");
+      }
+      chatDraw();
+    }
+    function chatReset() { chatLog = []; unread = 0; chatOpen = false; chatDraw(); }
+    function chatShow() {
+      var scr = screenNow(), on = open() && (scr === "lobby" || !!TABLES[table] && scr === TABLES[table]);
+      chatEl.classList.toggle("on", on);
+    }
+    function chatDraw() {
+      chatEl.classList.toggle("open", chatOpen);
+      var n = chatEl.querySelector(".tab .n"); n.textContent = unread ? String(unread) : ""; n.style.display = unread ? "" : "none";
+      chatEl.querySelector(".tab").classList.toggle("ping", !!unread);
+      if (!room) return;
+      chatEl.querySelector(".hd .who").innerHTML = who(room.other, "vsh") + '<span class="t">' + esc(room.other) + "</span>";
+      var log = chatEl.querySelector(".log");
+      log.innerHTML = chatLog.length ? chatLog.map(function (c) { return '<div class="msg' + (c.me ? " me" : "") + '">' + esc(c.m) + "</div>"; }).join("")
+        : '<div class="none">Say hi to ' + esc(room.other) + "</div>";
+      log.scrollTop = log.scrollHeight;
+    }
     /** Every screen a vs table opens. */
     var SCREENS = Object.keys(TABLES).map(function (k) { return TABLES[k]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var room = null;            // { room, status, game, money, host, other }
@@ -235,6 +278,7 @@
       if (b.t === "chalno") { toast(room.other + " said no to the challenge"); return; }
       if (b.t === "chalok") { if (!chal && canChallenge()) startChal(b.stake, b.x, b.n); return; }
       if (b.t === "chalend") { endChal(b.win); return; }
+      if (b.t === "chat") { chatGot(b.m); return; }
       if (b.table && b.table !== table && b.t !== "state") return;
       if (b.t === "state") { friend = { table: b.table, s: b.s, at: Date.now() }; if (chal && b.s && b.s.k != null) { chal.fs = b.s.k; saveChal(); } seatDraw(); judge(); }
       else if (b.t === "ready") { friendReady = true; tryDeal(); }
@@ -260,6 +304,7 @@
     function closed(why) {
       var fns = [waits.deal, waits.dealer];
       if (chal) endChal("draw");
+      chatReset();
       room = null; friend = null; roundOn = false; shoe = null; waits = {}; pass = {}; myReady = friendReady = myDone = friendDone = false;
       clearTimeout(pollT);
       if (why) toast(why);
@@ -378,6 +423,7 @@
     function confirmLeave() { return btn.classList.contains("arm") ? true : (btn.classList.add("arm"), bar(), setTimeout(function () { btn.classList.remove("arm"); bar(); }, 2500), false); }
     var tight = false;
     function bar() {
+      chatShow();
       var scr = screenNow(), show = !!TABLES[table] && scr === TABLES[table] || scr === "lobby";
       btn.style.display = show && auth().name ? "" : "none";
       if (!show) return;
