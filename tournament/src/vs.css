@@ -52,7 +52,7 @@
   #screen-blackjack.vs-on .bj-hands .card { zoom: .78; }
   /* Cards overlap like a dealer lays them: each one up and to the right of the last, the corner of every card showing. */
   #screen-blackjack.vs-on .bj-hands .cards { display: flex; align-items: flex-end; gap: 0; justify-content: center; }
-  #screen-blackjack.vs-on .bj-hands .cards .card + .card { margin-left: -32px; }
+  #screen-blackjack.vs-on .bj-hands .cards .card + .card { margin-left: -26px; }
   #screen-blackjack.vs-on .bj-hands .cards .card:nth-child(2) { margin-bottom: 10px; }
   #screen-blackjack.vs-on .bj-hands .cards .card:nth-child(3) { margin-bottom: 20px; }
   #screen-blackjack.vs-on .bj-hands .cards .card:nth-child(4) { margin-bottom: 30px; }
