@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.93"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.94"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -848,6 +848,19 @@ sub("""        <span class="pk-txt"><span class="nm">SHORT DECK UTH</span><span 
         <span class="pk-play">PLAY</span>
       </button>""")
 sub('{ nm: "POKER",     sub: "9",', '{ nm: "POKER",     sub: "10",')
+sub("""        <span class="pk-txt"><span class="nm">MISSISSIPPI STUD</span><span class="l1">ANTE · 1X TO 3X EVERY STREET</span><span class="l2">JACKS OR BETTER · 6s TO 10s PUSH</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""", """        <span class="pk-txt"><span class="nm">MISSISSIPPI STUD</span><span class="l1">ANTE · 1X TO 3X EVERY STREET</span><span class="l2">JACKS OR BETTER · 6s TO 10s PUSH</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>
+      <button class="pk-game" id="pk-headsup" style="--c:#B47CFF" aria-label="Heads Up Hold'em — play">
+        <img src="data:image/webp;base64,""" + __import__("base64").b64encode((here / "art" / "pk-headsup.webp").read_bytes()).decode() + """" alt="">
+        <span class="pk-txt"><span class="nm">HEADS UP HOLD'EM</span><span class="l1">ANTE · ODDS · RAISE 1X TO 3X</span><span class="l2">ODDS PAY A BAD BEAT · POCKET BONUS</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""")
+sub('{ nm: "POKER",     sub: "10",', '{ nm: "POKER",     sub: "11",')
+sub("  paintMenu();\n  /* ---------- sound",
+    '  $("pk-headsup").addEventListener("click", function () { Holdem.enter("hu"); Shell.show("holdem"); });\n' + "  paintMenu();\n  /* ---------- sound")
 sub("  paintMenu();\n  /* ---------- sound",
     (here / "mstud.js").read_text() + "  paintMenu();\n  /* ---------- sound")
 
@@ -2194,6 +2207,92 @@ for _a, _b in [("  var Holdem = (function () {", "  var Holdem = (function () {\
     assert _m.count(_a) == 1, _a
     _m = _m.replace(_a, _b)
 h = h[:_k] + _m + h[_e:]
+# ---- HEADS UP HOLD'EM (v2.94): the UTH table in Heads Up mode, on its own engine ----
+# Official rules (Massachusetts Gaming Commission, Heads Up Hold'em, Galaxy Gaming): equal Ante and Odds;
+# raise 1x-3x before the flop, 1x or 2x on the flop, 1x or fold on the river; the dealer needs a pair, and
+# when it doesn't qualify the Ante pushes, win or lose. Odds: paid on a win with a straight or better
+# (500/50/10/3/3:2/1), pushes on a smaller win, and pays the bad beat when a straight or better LOSES
+# (500/25/6/5/4). Trips Plus table A (100/40/30/9/7/4/3) on the seven cards, Pocket Bonus table A on the
+# two hole cards (AA 30, A-face suited 20, A-face 10, any other pair 5: 4.52% house edge, exact).
+_k = h.index("  var UTH = (function () {"); _e = h.index("\n  })();", _k) + len("\n  })();")
+_hu = h[_k:_e]
+for _a, _b in [("var UTH = (function", "var UTHHU = (function"),
+               ("var BLIND = [[9,500],[8,50],[7,10],[6,5],[5,3],[4,1]];",
+                "var BLIND = [[9,500],[8,50],[7,10],[6,3],[5,1.5],[4,1]];        // the Odds on a win\n"
+                "    var ODDS_BB = [[8,500],[7,25],[6,6],[5,5],[4,4]];                // the Odds when a straight or better loses"),
+               ("var TRIPS = [[9,200],[8,100],[7,50],[6,20],[5,10],[4,8],[3,4]];", "var TRIPS = [[9,100],[8,40],[7,30],[6,9],[5,7],[4,4],[3,3]];   // Trips Plus"),
+               ("var BAD_BEAT = [[9,10000],[8,10000],[7,500],[6,50],[5,35],[4,25],[3,9]];",
+                "var BAD_BEAT = [];\n"
+                "    var POCKET = [[\"Pair of Aces\", 30], [\"Ace-Face Suited\", 20], [\"Ace-Face\", 10], [\"Any Other Pair\", 5]];\n"
+                "    /** The Pocket Bonus: the two hole cards alone, fold or no fold. */\n"
+                "    function pocket(h) {\n"
+                "      var a = val(h[0].rank), b = val(h[1].rank), hi = Math.max(a, b), lo = Math.min(a, b), r = -1;\n"
+                "      if (a === b) r = a === 14 ? 0 : 3;\n"
+                "      else if (hi === 14 && lo >= 11) r = h[0].suit === h[1].suit ? 1 : 2;\n"
+                "      return r < 0 ? null : { pays: POCKET[r][1], label: POCKET[r][0] };\n"
+                "    }"),
+               ("var hit = badBeatBet > 0 ? badBeat(s.player, s.dealer, folded) : null;", "var hit = badBeatBet > 0 ? pocket(playerHole) : null;"),
+               ("blind: bPay > 0 ? blind * (bPay + 1) : blind,", "blind: bPay > 0 ? Math.floor(blind * (bPay + 1)) : blind,"),
+               ("      var bPay = outcome === \"win\" ? payFor(BLIND, p.cat) : 0;",
+                "      var bPay = outcome === \"win\" ? payFor(BLIND, p.cat) : 0;\n"
+                "      var bb = outcome === \"lose\" ? payFor(ODDS_BB, p.cat) : 0;"),
+               ("      return { player: p, dealer: d, qualified: q, outcome: outcome,\n               ante: 0, blind: 0, play: 0, trips: tripsReturn, blindPay: 0, tripsPay: tPay };",
+                "      // a loss: the Ante still pushes if the dealer didn't open; a straight or better pays the Odds' bad beat\n"
+                "      return { player: p, dealer: d, qualified: q, outcome: outcome,\n"
+                "               ante: q ? 0 : ante, blind: bb > 0 ? blind * (bb + 1) : 0, play: 0, trips: tripsReturn, blindPay: 0, oddsBadBeat: bb, tripsPay: tPay };"),
+               ("CAT: CAT, BLIND: BLIND, TRIPS: TRIPS, BAD_BEAT: BAD_BEAT, badBeat: badBeat,",
+                "CAT: CAT, BLIND: BLIND, TRIPS: TRIPS, BAD_BEAT: BAD_BEAT, badBeat: badBeat, ODDS_BB: ODDS_BB, POCKET: POCKET, pocket: pocket,")]:
+    assert _hu.count(_a) == 1, _a
+    _hu = _hu.replace(_a, _b)
+h = h[:_e] + "\n" + _hu + h[_e:]
+_k = h.index("  var Holdem = (function () {"); _e = h.index("\n  })();", _k)
+_m = h[_k:_e]
+_bbrows = 'E.BAD_BEAT.slice(1).map(function (r) {\n            return [E.CAT[r[0]], fmt(r[1]) + "-to-1"];\n          })'
+for _a, _b in [("    var E = UTH, SHORTD = false;", "    var E = UTH, SHORTD = false, HU = false, variant = \"\";\n"
+                "    /** The Odds chart: what a win pays, then what it pays when a straight or better loses. */\n"
+                "    function huOdds() {\n"
+                "      return E.BLIND.map(function (r) { return [E.CAT[r[0]], r[1] === 1.5 ? \"3-to-2\" : fmt(r[1]) + \"-to-1\"]; })\n"
+                "        .concat([[\"<b>LOSE WITH</b>\", \"\"]]).concat(E.ODDS_BB.map(function (r) { return [E.CAT[r[0]], fmt(r[1]) + \"-to-1\"]; }));\n"
+                "    }"),
+               ("    var PLAY_OPTIONS = { preflop: [4, 3], flop: [2], river: [1] };",
+                "    var PLAY_STD = { preflop: [4, 3], flop: [2], river: [1] }, PLAY_HU = { preflop: [3, 2, 1], flop: [2, 1], river: [1] }, PLAY_OPTIONS = PLAY_STD;"),
+               ("      var sd = v === \"short\";\n      if (sd !== SHORTD) { SHORTD = sd; E = sd ? UTHSD : UTH; shoe = deckFor(); }",
+                "      var sd = v === \"short\", hu = v === \"hu\";\n"
+                "      if (sd !== SHORTD || hu !== HU) { SHORTD = sd; HU = hu; variant = hu ? \"hu\" : \"\"; E = hu ? UTHHU : sd ? UTHSD : UTH; PLAY_OPTIONS = hu ? PLAY_HU : PLAY_STD; shoe = deckFor(); }"),
+               ('SHORTD ? "DEALER · SHORT DECK" : "DEALER"', 'SHORTD ? "DEALER · SHORT DECK" : HU ? "DEALER · HEADS UP" : "DEALER"'),
+               ('"Check, or raise 3x or 4x"', '(HU ? "Check, or raise 1x to 3x" : "Check, or raise 3x or 4x")'),
+               ('"Check, or raise 2x"', '(HU ? "Check, or raise 1x or 2x" : "Check, or raise 2x")'),
+               ('paysHtml("BAD BEAT", ' + _bbrows + ')',
+                '(HU ? paysHtml("POCKET BONUS", E.POCKET.map(function (r) { return [r[0], r[1] + "-to-1"]; })) : paysHtml("BAD BEAT", ' + _bbrows + '))'),
+               ('spotHtml("uth-badbeat", "dia", "BAD<br>BEAT",', 'spotHtml("uth-badbeat", "dia", HU ? "POCKET<br>BONUS" : "BAD<br>BEAT",'),
+               ('spotHtml("uth-trips", "dia", "TRIPS",', 'spotHtml("uth-trips", "dia", HU ? "TRIPS<br>PLUS" : "TRIPS",'),
+               ('paysHtml("TRIPS", odds(E.TRIPS))', 'paysHtml(HU ? "TRIPS PLUS" : "TRIPS", odds(E.TRIPS))'),
+               ('spotHtml("uth-blind", "ring", "BLIND",', 'spotHtml("uth-blind", "ring", HU ? "ODDS" : "BLIND",'),
+               ('["Before the Flop", "3x or 4x"], ["After the Flop", "2x"], ["On the River", "1x"]',
+                '["Before the Flop", HU ? "1x to 3x" : "3x or 4x"], ["After the Flop", HU ? "1x or 2x" : "2x"], ["On the River", "1x"]'),
+               ('paysHtml("BLIND", odds(E.BLIND))', '(HU ? paysHtml("ODDS", huOdds()) : paysHtml("BLIND", odds(E.BLIND)))'),
+               ('"Not enough for the ante and blind"', '(HU ? "Not enough for the ante and odds" : "Not enough for the ante and blind")'),
+               ('var amount = spot === "badbeat" ? allowBadBeat(doubleBadBeat(lim), affordable, badBeat)\n        : allow(lim, affordable, side ? trips : ante, side);',
+                'var amount = spot === "badbeat" && !HU ? allowBadBeat(doubleBadBeat(lim), affordable, badBeat)\n        : allow(lim, affordable, side ? trips : spot === "badbeat" ? badBeat : ante, side || spot === "badbeat");'),
+               ('spot === "badbeat" ? badBeatRefusal(doubleBadBeat(lim)) : refusal(lim, side)', 'spot === "badbeat" && !HU ? badBeatRefusal(doubleBadBeat(lim)) : refusal(lim, side || spot === "badbeat")'),
+               ('spot === "trips" ? "Trips riding"', 'spot === "trips" ? (HU ? "Trips Plus riding" : "Trips riding")'),
+               ('"Bad Beat riding" : "Ante and blind posted"', '(HU ? "Pocket Bonus riding" : "Bad Beat riding") : (HU ? "Ante and odds posted" : "Ante and blind posted")'),
+               ('label: s.blindPay > 0 ? "Blind · " + s.player.label : "Blind",',
+                'label: HU ? (s.blindPay > 0 || s.oddsBadBeat > 0 ? "Odds · " + (s.oddsBadBeat > 0 ? "Bad Beat " : "") + s.player.label : "Odds") : s.blindPay > 0 ? "Blind · " + s.player.label : "Blind", side: "blind",'),
+               ('label: s.tripsPay > 0 ? "Trips · " + s.player.label : "Trips",',
+                'label: (HU ? "Trips Plus" : "Trips") + (s.tripsPay > 0 ? " · " + s.player.label : ""), side: "trips",'),
+               ('label: s.badBeatWin ? "Bad Beat · " + s.badBeatWin.label : "Bad Beat",',
+                'label: (HU ? "Pocket Bonus" : "Bad Beat") + (s.badBeatWin ? " · " + s.badBeatWin.label : ""), side: "badbeat",'),
+               ('if (s.badBeatWin) msg = s.badBeatWin.label + " — bad beat pays " + fmt(s.badBeatWin.pays) + " to 1";',
+                'if (HU && s.oddsBadBeat > 0) msg = "Bad beat — " + s.player.label + " pays " + fmt(s.oddsBadBeat) + " to 1 on the odds";\n'
+                '      else if (s.badBeatWin) msg = s.badBeatWin.label + (HU ? " — pocket bonus pays " : " — bad beat pays ") + fmt(s.badBeatWin.pays) + " to 1";')]:
+    assert _m.count(_a) == 1, _a
+    _m = _m.replace(_a, _b)
+h = h[:_k] + _m + h[_e:]
+# the result pills drop the bet's own name, Heads Up's too
+_o = 'var nm = r.label.replace(/^(Blind|Trips|Bad Beat)( · )?/, "");'
+assert h.count(_o) == 1
+h = h.replace(_o, 'var nm = r.label.replace(/^(Blind|Odds|Trips Plus|Trips|Bad Beat|Pocket Bonus)( · )?/, "");')
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",

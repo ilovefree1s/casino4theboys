@@ -598,7 +598,8 @@
       wheel: [{ say: "RED", spot: "r" }, { say: "GREEN", spot: "g" }, { say: "BLUE", spot: "b" }, { say: "GREY", spot: "s" }],
       blackjack: [{ say: "PUSH 22", spot: "push22", variant: "freebet" },
                   { say: "TRILUX", spot: "trilux", variant: "blazing", only: "Darin" }],   // Darin lives on Trilux
-      holdem: [{ say: "the TRIPS", spot: "trips", poker: true }, { say: "the BAD BEAT", spot: "badbeat", poker: true }],
+      holdem: [{ say: "the TRIPS", spot: "trips", poker: true, variant: "" }, { say: "the BAD BEAT", spot: "badbeat", poker: true, variant: "" },
+               { say: "the TRIPS PLUS", spot: "trips", poker: true, variant: "hu" }, { say: "the POCKET BONUS", spot: "badbeat", poker: true, variant: "hu" }],
       djwild: [{ say: "the TRIPS", spot: "trips", poker: true }, { say: "the BAD BEAT", spot: "badbeat", poker: true }],
       miniuth: [{ say: "the FLUSH PLUS", spot: "flushplus", poker: true }, { say: "the 3 CARD BONUS", spot: "bonus", poker: true }]
     };
@@ -673,7 +674,7 @@
       var game = tipGame(), list = TIPS[game];
       if (!list || tip || !table || !table.tip) return false;
       var variant = table.variant ? table.variant() : "";
-      list = list.filter(function (t) { return (!t.variant || t.variant === variant) && (!t.only || t.only === who); });
+      list = list.filter(function (t) { return (t.variant === undefined || t.variant === variant) && (!t.only || t.only === who); });
       // Darin at the 777s only ever has one tip
       if (who === "Darin" && list.some(function (t) { return t.only === "Darin"; })) list = list.filter(function (t) { return t.only === "Darin"; });
       if (!list.length) return false;

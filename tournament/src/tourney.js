@@ -805,7 +805,7 @@
       "bm-punto": "Punto Banco", "bm-dragontiger": "Dragon Tiger",
       "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "bjm-doubledown": "Double Down Madness", "bjm-breakout": "Breakout Blackjack",
       "pk-uth": "Ultimate Texas Hold'em", "pk-djwild": "DJ Wild", "pk-shootout": "Shootout",
-      "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-paigow": "Pai Gow", "pk-threeshot": "3 Shot Poker", "pk-shortdeck": "Short Deck UTH", "pk-mstud": "Mississippi Stud", "pk-threecard": "Three Card Poker",
+      "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-paigow": "Pai Gow", "pk-threeshot": "3 Shot Poker", "pk-shortdeck": "Short Deck UTH", "pk-mstud": "Mississippi Stud", "pk-headsup": "Heads Up Hold'em", "pk-threecard": "Three Card Poker",
       "rlm-classic": "Double Zero Roulette", "rlm-lightning": "Lightning Roulette", "rlm-doubleball": "Double Ball Roulette",
       "cm-crapless": "Crapless Craps", "cm-destroyer": "Destroyer",
       "om-keno": "Keno", "om-wheel": "Money Wheel", "om-sicbo": "Sic Bo", "om-plinko": "Plinko", "om-mines": "Mines", "om-highlow": "High or Low"
