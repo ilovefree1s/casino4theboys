@@ -509,15 +509,58 @@
       var r = code.slice(0, -1), su = code.slice(-1);
       return cardEl({ rank: r, suit: su, red: su === "♥" || su === "♦" }, up).outerHTML;
     }
+    /** Blackjack: their hand beside mine, drawn the way mine is: their name where mine says YOUR HAND. */
+    var handEl = el("div"); handEl.id = "vs-hand"; handEl.className = "bj-hands";
+    function handDraw(screen, f) {
+      var mine = screen.querySelector("#bj-hands");
+      if (!mine) { handEl.remove(); return; }
+      var par = mine.parentNode; // inside the table, so it takes the table's colours
+      if (handEl.parentNode !== par) par.appendChild(handEl);
+      if (getComputedStyle(par).position === "static") par.style.position = "relative";
+      var hs = f && f.c && f.c.length && f.c[0].length ? f.c : null, net = f && f.n != null ? f.n : null;
+      var badge = net == null ? "" : '<span class="vs-net ' + (net > 0 ? "w" : net < 0 ? "l" : "p") + '">' +
+        (net > 0 ? "+$" + fmt(net) : net < 0 ? "−$" + fmt(-net) : "push") + "</span>";
+      var status = !friend || friend.table !== table ? "not at this table yet" : !hs && !(f && f.b) ? "betting…" : "";
+      var slot = (mine.querySelector(".slot") || {}).className || "slot";
+      var html;
+      if (!hs || hs.length === 1) {
+        html = '<div class="bj-hand"><div class="bj-hdr-wrap"><span class="bj-who">' + esc(room.other) + '</span><span class="bj-rule"></span>' +
+          '<span class="bj-badge" style="display:flex">' + badge + "</span></div>" +
+          '<div class="bj-cardbox"><div class="cards"' + (hs ? "" : ' style="margin-top:8px"') + ">" +
+          (hs ? hs[0].map(function (c) { return real(c, true); }).join("") : '<div class="' + slot + '"></div>') + "</div></div>" +
+          (status ? '<div class="vs-hs">' + status + "</div>" : "") + "</div>";
+      } else {
+        // split: their name over the lot, a small title on each hand like mine
+        html = '<div class="vs-split-hd"><span class="bj-who">' + esc(room.other) + "</span>" + badge + "</div>" +
+          hs.map(function (h, i) {
+            return '<div class="bj-hand"><div class="bj-hand-title"><span class="nm outline-1">HAND ' + (i + 1) + "</span></div>" +
+              '<div class="bj-cardbox"><div class="cards">' + h.map(function (c) { return real(c, true); }).join("") + "</div></div></div>";
+          }).join("");
+      }
+      handEl.innerHTML = html;
+      var pr = par.getBoundingClientRect(), mr = mine.getBoundingClientRect();
+      handEl.style.left = (mr.right - pr.left) + "px";
+      handEl.style.top = (mr.top - pr.top) + "px";
+      handEl.style.width = mr.width + "px";
+      // if theirs runs taller (splits), my side makes room so nothing below gets covered
+      mine.style.minHeight = "";
+      var need = handEl.offsetHeight;
+      if (need > mine.offsetHeight) mine.style.minHeight = need + "px";
+    }
     /** Their half of the table: name and cards on top, then their bets on a copy of my spots. */
     function seatDraw() {
       var scr = screenNow();
-      if (!live(scr)) { if (seatEl.parentNode) seatEl.remove(); return; }
+      if (!live(scr)) {
+        if (seatEl.parentNode) seatEl.remove();
+        if (handEl.parentNode) { handEl.remove(); var mh = document.getElementById("bj-hands"); if (mh) mh.style.minHeight = ""; }
+        return;
+      }
       var screen = document.getElementById("screen-" + scr), box = spotsBox(scr);
       if (!screen || !box) return;
       if (seatEl.parentNode !== screen) screen.appendChild(seatEl);
       if (getComputedStyle(screen).position === "static") screen.style.position = "relative";
       var f = friend && friend.table === table ? friend.s : null, poker = scr !== "blackjack", map = SPOTS[scr]();
+      if (!poker) { handDraw(screen, f); }
       var head = '<div class="vs-hd"><span class="vs-nm">' + esc(room.other) + "</span>";
       if (!friend || friend.table !== table) head += '<span class="vs-st">not at this table yet</span>';
       else {
@@ -528,6 +571,7 @@
         else if (!f || !f.b) head += '<span class="vs-st">betting…</span>';
       }
       head += "</div>";
+      if (!poker) head = '<div class="vs-hd"></div>';
       // their spots: a copy of mine, with their chips on it
       var copy = box.cloneNode(true);
       [].forEach.call(copy.querySelectorAll("[id]"), function (e) { e.id = "vsf-" + e.id; });
