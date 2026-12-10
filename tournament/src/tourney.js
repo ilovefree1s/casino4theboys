@@ -1607,6 +1607,10 @@
           store.setStr("ftt.bleedintro", s.week);
           BleedFX.intro();
         }
+        if (TT.small && typeof GenPopIntro !== "undefined" && store.getStr("ftt.genpopintro", "") !== s.week) {
+          store.setStr("ftt.genpopintro", s.week);
+          GenPopIntro.play();
+        }
         if (TT.xmas && typeof XmasIntro !== "undefined" && store.getStr("ftt.xmasintro", "") !== s.week) {
           store.setStr("ftt.xmasintro", s.week);
           XmasIntro.play();

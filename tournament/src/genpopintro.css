@@ -1,0 +1,38 @@
+  /* ---- Gen Pop Week opening: a store-brand label, plain on purpose ---- */
+  #gp-intro { position: fixed; inset: 0; z-index: 2147482000; background: #EDEAE2; color: #111; opacity: 0; transition: opacity .4s ease;
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; overflow: hidden; }
+  #gp-intro.on { opacity: 1; }
+  #gp-intro .gp-label { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-58%); padding: 0 26px; transition: opacity .3s ease; }
+  #gp-intro.ruled .gp-label { opacity: 0; }
+  #gp-intro .gp-bar { height: 22px; background: #111; transform: scaleX(0); transform-origin: left; transition: transform .45s ease-out; }
+  #gp-intro .gp-bar.thin { height: 4px; margin-top: 16px; transition-delay: .1s; }
+  #gp-intro.bar .gp-bar { transform: scaleX(1); }
+  #gp-intro .gp-name { margin-top: 16px; font-weight: 900; font-size: min(20vw, 92px); line-height: .9; letter-spacing: -.02em; opacity: 0; }
+  #gp-intro.name .gp-name { opacity: 1; }
+  #gp-intro .gp-sub { margin-top: 14px; font-weight: 700; font-size: 12px; letter-spacing: .24em; opacity: 0; }
+  #gp-intro.sub .gp-sub { opacity: 1; }
+  #gp-intro .gp-skip { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 3; padding: 8px 14px; border-radius: 0;
+    background: transparent; color: #111; border: 1.5px solid #111; font: 800 11px system-ui, sans-serif; letter-spacing: .14em; }
+  #gp-intro .gp-rules { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; box-sizing: border-box;
+    padding: calc(env(safe-area-inset-top, 0px) + 56px) 26px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+  #gp-intro.ruled .gp-rules { display: flex; }
+  #gp-intro .gp-card { width: 100%; max-width: 380px; margin: auto 0; text-align: left; }
+  #gp-intro .gp-card.in { animation: gpIn .25s ease both; }
+  @keyframes gpIn { from { opacity: 0; } to { opacity: 1; } }
+  #gp-intro .gp-tag { font-size: 11px; font-weight: 800; letter-spacing: .3em; padding-bottom: 8px; border-bottom: 4px solid #111; }
+  #gp-intro .gp-card h2 { margin: 12px 0 0; font-weight: 900; font-size: min(12vw, 48px); line-height: .95; letter-spacing: -.02em; }
+  #gp-intro .gp-art { min-height: 130px; display: flex; align-items: center; border-bottom: 1.5px solid #111; margin-bottom: 16px; }
+  #gp-intro .gp-big { font-weight: 900; font-size: 64px; line-height: .95; letter-spacing: -.03em; color: #111; }
+  #gp-intro .gp-row { display: flex; gap: 14px; font-weight: 900; font-size: 50px; letter-spacing: -.02em; }
+  #gp-intro .gp-tick { display: flex; flex-direction: column; border: 2px solid #111; padding: 8px 16px; font-style: normal; }
+  #gp-intro .gp-tick i { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .24em; }
+  #gp-intro .gp-tick b { font-size: 44px; font-weight: 900; line-height: 1.05; }
+  #gp-intro .gp-body { font-size: 16px; line-height: 1.45; color: #333; }
+  #gp-intro .gp-body b { color: #111; font-weight: 800; }
+  #gp-intro .gp-foot { margin: 0 0 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+  #gp-intro .gp-dots { display: flex; gap: 8px; }
+  #gp-intro .gp-dots i { width: 8px; height: 8px; background: #BDB8AC; }
+  #gp-intro .gp-dots i.on { background: #111; }
+  #gp-intro .gp-next { width: 100%; max-width: 380px; height: 54px; border-radius: 0; border: none; background: #111; color: #EDEAE2;
+    font: 900 16px system-ui, sans-serif; letter-spacing: .24em; }
+  #gp-intro .gp-next:active { background: #333; }
