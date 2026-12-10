@@ -50,6 +50,8 @@
       return t;
     }
     function myName() { return store.getStr("ftt.name", ""); }
+    // vs mode rides on the same name and device token, and the same server calls
+    TT.vsAuth = function () { return { name: myName(), token: myName() ? token() : "" }; };
 
     function rpc(fn, args, keepalive) {
       return fetch(URL_ + "/rest/v1/rpc/" + fn, {
@@ -68,6 +70,8 @@
         return j;
       });
     }
+
+    TT.rpc = rpc;   // vs mode sends its table messages the same way
 
     // ---- the wallet, by week ----
     /* From the week of 2026-11-22 the tournament is played for points: every

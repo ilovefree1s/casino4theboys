@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.95"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.96"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -888,6 +888,11 @@ sub("</style>\n\n<!-- ================= MENU ================= -->",
 sub("  paintMenu();\n  /* ---------- sound",
     (here / "xmas.js").read_text().replace("__LIGHTS__", (here / "xmaslights.json").read_text().strip()).replace("__GRINCH_IMG__", "data:image/webp;base64," + __import__("base64").b64encode((here / "grinch.webp").read_bytes()).decode()) + """  (function () { var b = document.getElementById("tt-tree"); if (b) b.addEventListener("click", function () { XmasTree.open(false); }); })();
   paintMenu();\n  /* ---------- sound""")
+# ---- VS MODE: the engine and its looks (the tables' hooks go in near the end) ----
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    (here / "vs.css").read_text() + "</style>\n\n<!-- ================= MENU ================= -->")
+sub("  paintMenu();\n  /* ---------- sound",
+    (here / "vs.js").read_text() + "  paintMenu();\n  /* ---------- sound")
 # ---- poker rows: a long name or line shrinks to fit instead of running into PLAY ----
 sub("  paintMenu();\n  /* ---------- sound",
     """  (function () {
@@ -2293,6 +2298,71 @@ h = h[:_k] + _m + h[_e:]
 _o = 'var nm = r.label.replace(/^(Blind|Trips|Bad Beat)( · )?/, "");'
 assert h.count(_o) == 1
 h = h.replace(_o, 'var nm = r.label.replace(/^(Blind|Odds|Trips Plus|Trips|Bad Beat|Pocket Bonus)( · )?/, "");')
+# ---- VS MODE (v2.96): two players at one table. The engine (vs.js) and its looks (vs.css) go in with the
+# other add-ons; here the two tables it works at so far get their hooks: every card for the dealer or the
+# board comes off the shared deck's house third, the player's own off their seat's third, DEAL waits for both
+# bets and the dealer waits for both players, and each table tells the other seat what's in front of it.
+def _vs_table(name, scr, pairs):
+    global h
+    _k = h.index("  var " + name + " = (function () {"); _e = h.index("\n  })();", _k)
+    _m = h[_k:_e]
+    for _a, _b in pairs:
+        assert _m.count(_a) == 1, (name, _a)
+        _m = _m.replace(_a, _b)
+    h = h[:_k] + _m + h[_e:]
+_VSD = ("    function draw() { return shoe.pop(); }",
+        "    function draw() { return typeof VS !== \"undefined\" && VS.live(\"%s\") ? VS.mine() : shoe.pop(); }\n"
+        "    function drawHouse() { return typeof VS !== \"undefined\" && VS.live(\"%s\") ? VS.house() : shoe.pop(); }")
+_vs_table("Blackjack", "blackjack", [
+    (_VSD[0], _VSD[1] % ("blackjack", "blackjack") + "\n"
+     "    /** What the other seat sees of mine: every hand face up, what's riding, how it came out. */\n"
+     "    function vsState() {\n"
+     "      if (typeof VS === \"undefined\" || !VS.at(\"blackjack\")) return;\n"
+     "      var staked = phase === \"betting\" ? bet + potBet + triluxBet + push22SideBet + superBusterBet : hands.reduce(function (s, h) { return s + h.stake; }, 0) + potStake + triluxStake + push22SideStake + superBusterStake;\n"
+     "      var net = phase === \"result\" ? results.reduce(function (s, r) { return s + (r.net || 0); }, 0) : null;\n"
+     "      VS.state({ cards: phase === \"betting\" ? [] : hands.map(function (h) { return h.cards; }), bet: staked, net: net, phase: phase, show: true });\n"
+     "    }"),
+    ("      if (variant === \"blazing\") push22SideBet = 0; else { triluxBet = 0; superBusterBet = 0; }\n      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);",
+     "      // at a vs table the deal waits for the other seat's bet, then comes off the shared deck\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(DECKS); })) { renderAll(); return; }\n"
+     "      if (variant === \"blazing\") push22SideBet = 0; else { triluxBet = 0; superBusterBet = 0; }\n      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);"),
+    ("      t(750, function () { dealer.push(draw()); renderDealer(); });", "      t(750, function () { dealer.push(drawHouse()); renderDealer(); });"),
+    ("      t(1550, function () {\n        dealer.push(draw());", "      t(1550, function () {\n        dealer.push(drawHouse());"),
+    ("      if (variant === \"blazing\") (function () {\n        var c = WUpeek(shoe, 3);", "      if (variant === \"blazing\" && !(typeof VS !== \"undefined\" && VS.live(\"blackjack\"))) (function () {\n        var c = WUpeek(shoe, 3);"),
+    ("    function dealerTurn() {\n      phase = \"dealer\";",
+     "    function dealerTurn() {\n"
+     "      // the dealer waits until both seats have played\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", dealerTurn)) { phase = \"dealer\"; setMessage(\"Standing\"); renderAll(); return; }\n"
+     "      phase = \"dealer\";"),
+    ("        if (hands.some(function (h) { return !isBust(h.cards); }) && !soleBJ) (function () {",
+     "        if (hands.some(function (h) { return !isBust(h.cards); }) && !soleBJ && !(typeof VS !== \"undefined\" && VS.live(\"blackjack\"))) (function () {"),
+    ("          if (anyLive && !soleBJ && dealerHits(dealer)) {", "          if ((anyLive && !soleBJ || typeof VS !== \"undefined\" && VS.live(\"blackjack\")) && dealerHits(dealer)) {"),
+    ("              dealer.push(draw());", "              dealer.push(drawHouse());"),
+    ("    function renderAll() {\n      renderTop(); renderDealer(); renderHands();", "    function renderAll() {\n      vsState();\n      renderTop(); renderDealer(); renderHands();"),
+    ("    function renderHands() {", "    function renderHands() {\n      vsState();"),
+])
+_vs_table("Holdem", "holdem", [
+    (_VSD[0], _VSD[1] % ("holdem", "holdem") + "\n"
+     "    /** What the other seat sees of mine: my two cards face down until the showdown, what's riding, the result. */\n"
+     "    function vsState() {\n"
+     "      if (typeof VS === \"undefined\" || !VS.at(\"holdem\")) return;\n"
+     "      var staked = phase === \"betting\" ? ante * 2 + trips + badBeat : anteStake + blindStake + tripsStake + badBeatStake + playStake;\n"
+     "      var net = phase === \"result\" ? results.reduce(function (s, r) { return s + (r.net || 0); }, 0) : null;\n"
+     "      VS.state({ cards: phase === \"betting\" ? [] : [player], bet: staked, net: net, phase: folded ? \"fold\" : phase, show: phase === \"result\" });\n"
+     "    }"),
+    ("      if (shoe.length < RESHUFFLE_AT) shoe = deckFor();\n      bankroll -= ante * 2 + trips + badBeat;",
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, deckFor)) { renderAll(); return; }\n"
+     "      if (shoe.length < RESHUFFLE_AT) shoe = deckFor();\n      bankroll -= ante * 2 + trips + badBeat;"),
+    ("      t(500, function () { dealer.push(draw()); renderHands(); });", "      t(500, function () { dealer.push(drawHouse()); renderHands(); });"),
+    ("      t(1000, function () { dealer.push(draw()); renderHands(); });", "      t(1000, function () { dealer.push(drawHouse()); renderHands(); });"),
+    ("        for (var i = 0; i < 5; i++) board.push(draw());", "        for (var i = 0; i < 5; i++) board.push(drawHouse());"),
+    ("    function showdown() {\n      phase = \"showdown\";",
+     "    function showdown() {\n"
+     "      // the dealer turns over once both seats are in or out\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", showdown)) { phase = \"showdown\"; renderAll(); return; }\n"
+     "      phase = \"showdown\";"),
+    ("    function renderAll() {\n      renderTop(); renderHands();", "    function renderAll() {\n      vsState();\n      renderTop(); renderHands();"),
+])
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",

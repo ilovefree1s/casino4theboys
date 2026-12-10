@@ -817,7 +817,8 @@
       if (!ok) deck.push(nx);
       if (ok) { hands = 0; gap = Math.round(rnd(22, 33)); }
     }
-    function on() { return !(typeof TT !== "undefined" && TT.on && TT.closed); }
+    // walk-ups stay away while two players share a table (vs mode): the table belongs to the two of them
+    function on() { return !(typeof TT !== "undefined" && TT.on && TT.closed) && !(typeof VS !== "undefined" && VS.on()); }
     function sit(screenName) {
       refundTip(); clearInterval(poll); table = null; wasBusy = false;
       if (!on()) return;
