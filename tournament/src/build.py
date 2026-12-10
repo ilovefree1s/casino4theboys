@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.94"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.95"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2212,14 +2212,14 @@ h = h[:_k] + _m + h[_e:]
 # raise 1x-3x before the flop, 1x or 2x on the flop, 1x or fold on the river; the dealer needs a pair, and
 # when it doesn't qualify the Ante pushes, win or lose. Odds: paid on a win with a straight or better
 # (500/50/10/3/3:2/1), pushes on a smaller win, and pays the bad beat when a straight or better LOSES
-# (500/25/6/5/4). Trips Plus table A (100/40/30/9/7/4/3) on the seven cards, Pocket Bonus table A on the
+# (500/50/10/8/5, off Galaxy Gaming's own table layout; Massachusetts' sheet lists 500/25/6/5/4). Trips Plus table A (100/40/30/9/7/4/3) on the seven cards, Pocket Bonus table A on the
 # two hole cards (AA 30, A-face suited 20, A-face 10, any other pair 5: 4.52% house edge, exact).
 _k = h.index("  var UTH = (function () {"); _e = h.index("\n  })();", _k) + len("\n  })();")
 _hu = h[_k:_e]
 for _a, _b in [("var UTH = (function", "var UTHHU = (function"),
                ("var BLIND = [[9,500],[8,50],[7,10],[6,5],[5,3],[4,1]];",
                 "var BLIND = [[9,500],[8,50],[7,10],[6,3],[5,1.5],[4,1]];        // the Odds on a win\n"
-                "    var ODDS_BB = [[8,500],[7,25],[6,6],[5,5],[4,4]];                // the Odds when a straight or better loses"),
+                "    var ODDS_BB = [[8,500],[7,50],[6,10],[5,8],[4,5]];               // the Odds when a straight or better loses (Galaxy's layout)"),
                ("var TRIPS = [[9,200],[8,100],[7,50],[6,20],[5,10],[4,8],[3,4]];", "var TRIPS = [[9,100],[8,40],[7,30],[6,9],[5,7],[4,4],[3,3]];   // Trips Plus"),
                ("var BAD_BEAT = [[9,10000],[8,10000],[7,500],[6,50],[5,35],[4,25],[3,9]];",
                 "var BAD_BEAT = [];\n"
