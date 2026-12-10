@@ -468,5 +468,5 @@
       }, function () { busy = false; el.querySelector("#xt-grid").innerHTML = '<div class="xt-load">Couldn\'t reach the server. Try again.</div>'; });
     }
     if (/(^|[#&])xmas\b/.test(location.hash)) addEventListener("load", function () { XmasFX.theme(true); open(true); });
-    return { open: open, close: close, grinch: GRINCH_IMG, coal: COAL };
+    return { open: open, close: close, grinch: GRINCH_IMG, coal: COAL, gift: gift };
   })();

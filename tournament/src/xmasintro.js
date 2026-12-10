@@ -1,10 +1,32 @@
   /* ---------- CHRISTMAS WEEK: the opening ----------
-     A blizzard fills the whole screen while sleigh bells ring in, the 4 The Boys logo frosts over,
-     CHRISTMAS WEEK drops in a letter at a time (each one kicks up a puff of snow), the snow piles up
-     along the bottom, then the rules and ENTER. SKIP (or a tap once it's done) lets you in.
+     Like Graffiti Week's: the piece, then the rules a card at a time.
+     The piece: a blizzard fills the screen while sleigh bells ring in, the 4 The Boys logo frosts over,
+     CHRISTMAS WEEK drops in a letter at a time (each one kicks up a puff of snow); then the snow piles up
+     from the bottom, burying everything, until the whole screen is white.
+     The rules: on the snow, a card at a time (NEXT, or swipe), about the tree of presents every day.
+     SKIP during the piece goes straight to the rules; SKIP on the rules lets you in.
      Bells: real recordings, VCSL sleigh bells (CC0). #xmasintro on the address plays it any time. */
   var XmasIntro = (function () {
     var BELLS = new Audio("data:audio/mpeg;base64,/*BELLS*/");
+    var BURY = 4.7, BURIED = 8.6;       // seconds: the pile starts rising, the screen is white
+    function cards(cash) {
+      var T = typeof XmasTree !== "undefined" ? XmasTree : null;
+      var gifts = T ? ["r", "g", "gold", "b", "p"].map(function (h, i) { return '<span class="xi-g" style="--d:' + (i * 0.08) + 's">' + T.gift(h, i % 2 ? "#FFD24D" : "#E02A3A") + "</span>"; }).join("") : "🎁🎁🎁";
+      var coal = T ? [0, 1, 2].map(function (i) { return '<span class="xi-c" style="--d:' + (i * 0.25) + 's">' + T.coal + "</span>"; }).join("") : "⚫⚫⚫";
+      var grinch = T ? '<img class="xi-gr" src="' + T.grinch + '" alt="">' : "";
+      return [
+        { head: "ONE WALLET", art: '<div class="xi-cash">$' + fmt(cash) + "</div>",
+          body: "<b>Every game plays from the same $" + fmt(cash) + ".</b> It has to last all week. No markers, no rebuys." },
+        { head: "A TREE EVERY DAY", art: '<div class="xi-gifts">' + gifts + "</div>",
+          body: "<b>Every day you get a tree of 25 presents.</b> Tap them open one at a time. The money adds up, and you <b>BANK</b> it whenever you like." },
+        { head: "WATCH FOR COAL", art: '<div class="xi-coal">' + coal + "</div>",
+          body: "<b>The 3rd lump of coal</b> loses everything you opened that day. Bank before your luck runs out." },
+        { head: "THE GRINCH", art: grinch,
+          body: "<b>Find him and everything you opened that day is gone,</b> he steals 10% of your wallet, and the tree's done." },
+        { head: "EVERY MIDNIGHT", art: '<div class="xi-clock">12:00</div>',
+          body: "<b>A new tree every midnight.</b> Miss a day and that tree's gone. Broke isn't out: open your tree to win money back. <b>Most money at midnight Saturday wins.</b>" }
+      ];
+    }
     function play(done) {
       if (document.getElementById("xm-intro")) return;
       var ov = document.createElement("div"); ov.id = "xm-intro";
@@ -12,10 +34,11 @@
       var t1 = "CHRISTMAS", t2 = "WEEK", k = 0;
       function letters(w) { return w.split("").map(function (ch) { return '<span style="--i:' + (k++) + '">' + ch + "</span>"; }).join(""); }
       var cash = (window.TT && TT.startCash && TT.startCash()) || 10000;
-      ov.innerHTML = '<canvas class="art"></canvas><canvas class="snow"></canvas>' +
+      ov.innerHTML = '<canvas class="art"></canvas>' +
         '<div class="t"><div class="a">' + letters(t1) + '</div><div class="b">' + letters(t2) + "</div></div>" +
-        '<div class="end"><div class="s">$' + fmt(cash) + " · ONE WALLET · NO REBUYS<br>A TREE OF 25 PRESENTS EVERY DAY<br>3 COAL · THE DAY'S PRESENTS ARE GONE<br>GRINCH · THEY'RE GONE + 10% OF WALLET</div>" +
-        '<button type="button" class="go">ENTER</button></div><button type="button" class="skip">SKIP ›</button>';
+        '<canvas class="snow"></canvas>' +
+        '<div class="xi-rules"><div class="xi-card"></div><div class="xi-foot"><div class="xi-dots"></div><button type="button" class="xi-next">NEXT</button></div></div>' +
+        '<button type="button" class="skip">SKIP ›</button>';
       document.body.appendChild(ov);
       var closed = false, cv = ov.querySelectorAll("canvas");
       [].forEach.call(cv, function (c) { c.width = W * R; c.height = H * R; c.getContext("2d").setTransform(R, 0, 0, R, 0, 0); });
@@ -55,6 +78,11 @@
       var sg = SPR.getContext("2d"), rg = sg.createRadialGradient(16, 16, 0, 16, 16, 16);
       rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.45, "rgba(255,255,255,.9)"); rg.addColorStop(1, "rgba(255,255,255,0)");
       sg.fillStyle = rg; sg.fillRect(0, 0, 32, 32);
+      // the same flake with a cold blue edge, so it still shows against the snow once the screen is white
+      var SPB = document.createElement("canvas"); SPB.width = SPB.height = 32;
+      sg = SPB.getContext("2d"); rg = sg.createRadialGradient(16, 16, 0, 16, 16, 16);
+      rg.addColorStop(0, "rgba(198,214,238,.9)"); rg.addColorStop(0.5, "rgba(190,208,236,.6)"); rg.addColorStop(1, "rgba(190,208,236,0)");
+      sg.fillStyle = rg; sg.fillRect(0, 0, 32, 32);
 
       // the blizzard: far flakes small and slow, near ones big and fast, all pushed by gusts of wind
       var N = Math.max(900, Math.min(2200, Math.round(W * H / 260))), fl = [];
@@ -65,8 +93,10 @@
           ph: Math.random() * 6.3, sw: 8 + Math.random() * 22, z: z };
       }
       for (var i = 0; i < N; i++) fl.push(flake(false));
-      // snow piling up along the bottom: a height per 4px column, smoothed so it reads as drifts
+      // the snow piling up along the bottom: a height per 4px column, smoothed so it reads as drifts.
+      // Then it keeps rising, lumpy and uneven, until it buries the whole screen.
       var COL = 4, nc = Math.ceil(W / COL) + 1, pile = new Float32Array(nc), MAXP = Math.max(44, H * 0.1);
+      var ph1 = Math.random() * 6, ph2 = Math.random() * 6;
       var puffs = [];
       function puff(x, y, n) {
         for (var i = 0; i < n; i++) {
@@ -74,43 +104,59 @@
           puffs.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.6 - 60, r: 1 + Math.random() * 3, life: 0.7 + Math.random() * 0.6, t: 0 });
         }
       }
-      var T0 = performance.now(), last = T0, raf = 0;
+      var T0 = performance.now(), last = T0, raf = 0, white = false, ruled = false;
       function frame(now) {
         if (closed) return;
         var t = (now - T0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
-        // the storm builds for a second and a half, then stays heavy
         var heavy = Math.min(1, 0.35 + t / 1.2), wind = 40 + Math.sin(t * 0.7) * 50 + Math.sin(t * 2.3) * 22;
+        // how high the snow has piled: a drift at first, then it climbs the screen
+        var b = Math.max(0, Math.min(1, (t - BURY) / (BURIED - BURY))), rise = b * b * (3 - 2 * b) * (H + MAXP * 2.2);
         art.clearRect(0, 0, W, H);
-        if (logo) { var la = Math.max(0, Math.min(1, (t - 0.9) / 1.6)); art.globalAlpha = la * 0.9; art.drawImage(logo, 0, 0, W, H); art.globalAlpha = 1; }
+        if (logo && !white) { var la = Math.max(0, Math.min(1, (t - 0.9) / 1.6)); art.globalAlpha = la * 0.9; art.drawImage(logo, 0, 0, W, H); art.globalAlpha = 1; }
         sn.clearRect(0, 0, W, H);
+        var spr = white ? SPB : SPR;
         for (var i = 0; i < fl.length; i++) {
           var f = fl[i];
-          if (i / fl.length > heavy) continue;
-          f.y += f.v * dt; f.x += (wind * (0.4 + f.z) + Math.sin(t * 1.3 + f.ph) * f.sw) * dt;
-          var c = Math.max(0, Math.min(nc - 1, Math.round(f.x / COL))), floor = H - pile[c];
+          if (i / fl.length > (white ? 0.18 : heavy)) continue;   // once it's white, a gentle fall over the rules
+          f.y += f.v * (white ? 0.45 : 1) * dt; f.x += (wind * (white ? 0.25 : 1) * (0.4 + f.z) + Math.sin(t * 1.3 + f.ph) * f.sw) * dt;
+          var c = Math.max(0, Math.min(nc - 1, Math.round(f.x / COL))), floor = white ? H + 20 : H - pile[c];
           if (f.y >= floor) {
-            // it lands: the near flakes build the drift
-            if (f.x > 0 && f.x < W) { pile[c] = Math.min(MAXP * (1 + Math.sin(c * 0.07) * 0.18 + Math.sin(c * 0.19 + 1) * 0.1), pile[c] + f.r * 1.1); }
+            if (!white && f.x > 0 && f.x < W) pile[c] = Math.min(MAXP * (1 + Math.sin(c * 0.07) * 0.18 + Math.sin(c * 0.19 + 1) * 0.1) + rise, pile[c] + f.r * 1.1);
             fl[i] = flake(true); continue;
           }
           if (f.x > W + 110) f.x -= W + 220; else if (f.x < -110) f.x += W + 220;
-          sn.globalAlpha = f.a; sn.drawImage(SPR, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+          var fr = white ? f.r * 0.55 : f.r; sn.globalAlpha = f.a * (white ? 0.8 : 1); sn.drawImage(spr, f.x - fr, f.y - fr, fr * 2, fr * 2);
         }
         sn.globalAlpha = 1;
-        // let the drift settle: each column eases toward its neighbours
-        for (var p = 0; p < 2; p++) for (var j = 1; j < nc - 1; j++) pile[j] = pile[j] * 0.6 + (pile[j - 1] + pile[j + 1]) * 0.2;
-        pile[0] = pile[1]; pile[nc - 1] = pile[nc - 2];
-        var gg = sn.createLinearGradient(0, H - MAXP, 0, H);
-        gg.addColorStop(0, "#F4F9FF"); gg.addColorStop(1, "#C9DBF2");
-        sn.fillStyle = gg; sn.beginPath(); sn.moveTo(0, H);
-        for (var x = 0; x < nc; x++) sn.lineTo(x * COL, H - pile[x]);
-        sn.lineTo(W, H); sn.closePath(); sn.fill();
+        if (!white) {
+          // the rising snow: never below its own lumpy line, so it climbs evenly but never flat
+          if (rise > 0) for (var j = 0; j < nc; j++) {
+            var lump = Math.sin(j * 0.05 + ph1 + t * 0.6) * 22 + Math.sin(j * 0.13 + ph2 - t * 0.9) * 10 + Math.sin(j * 0.31 + t * 1.7) * 4;
+            pile[j] = Math.max(pile[j], rise + lump * Math.min(1, b * 4));
+          }
+          for (var p = 0; p < 2; p++) for (var q = 1; q < nc - 1; q++) pile[q] = pile[q] * 0.6 + (pile[q - 1] + pile[q + 1]) * 0.2;
+          pile[0] = pile[1]; pile[nc - 1] = pile[nc - 2];
+          var top = H; for (var u = 0; u < nc; u++) top = Math.min(top, H - pile[u]);
+          var gg = sn.createLinearGradient(0, Math.max(-40, top - 10), 0, Math.max(top + 60, H));
+          gg.addColorStop(0, "#FFFFFF"); gg.addColorStop(0.08, "#EEF4FC"); gg.addColorStop(1, "#D3E1F3");
+          sn.fillStyle = gg; sn.beginPath(); sn.moveTo(0, H);
+          for (var x = 0; x < nc; x++) sn.lineTo(x * COL, H - pile[x]);
+          sn.lineTo(W, H); sn.closePath(); sn.fill();
+          // a blue shadow just under the crest, so the rising edge reads as snow, not paint
+          sn.save(); sn.beginPath(); sn.moveTo(0, H);
+          for (x = 0; x < nc; x++) sn.lineTo(x * COL, H - pile[x]);
+          sn.lineTo(W, H); sn.closePath(); sn.clip();
+          sn.strokeStyle = "rgba(120,150,200,.35)"; sn.lineWidth = 7; sn.beginPath();
+          for (x = 0; x < nc; x++) sn[x ? "lineTo" : "moveTo"](x * COL, H - pile[x] + 6);
+          sn.stroke(); sn.restore();
+          if (top <= -20) rules();
+        }
         // the snow kicked up by each letter landing
-        for (var q = puffs.length - 1; q >= 0; q--) {
-          var u = puffs[q]; u.t += dt;
-          if (u.t > u.life) { puffs.splice(q, 1); continue; }
-          u.vy += 220 * dt; u.x += u.vx * dt; u.y += u.vy * dt;
-          sn.globalAlpha = 1 - u.t / u.life; sn.drawImage(SPR, u.x - u.r, u.y - u.r, u.r * 2, u.r * 2);
+        for (var q2 = puffs.length - 1; q2 >= 0; q2--) {
+          var o = puffs[q2]; o.t += dt;
+          if (o.t > o.life) { puffs.splice(q2, 1); continue; }
+          o.vy += 220 * dt; o.x += o.vx * dt; o.y += o.vy * dt;
+          sn.globalAlpha = 1 - o.t / o.life; sn.drawImage(SPR, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2);
         }
         sn.globalAlpha = 1;
         raf = requestAnimationFrame(frame);
@@ -127,24 +173,52 @@
           }, 260));
         }, 2600 + i * 150));
       });
-      timers.push(setTimeout(function () { ov.classList.add("done"); }, 2600 + spans.length * 150 + 700));
 
+      // ---- the rules, on the snow ----
+      var CARDS = cards(cash), at = 0, card = ov.querySelector(".xi-card"), dots = ov.querySelector(".xi-dots"), next = ov.querySelector(".xi-next");
+      function show() {
+        var c = CARDS[at], lastCard = at === CARDS.length - 1;
+        card.className = "xi-card";
+        card.innerHTML = '<div class="xi-tag">' + (at + 1) + " OF " + CARDS.length + '</div><h2>' + c.head + '</h2><div class="xi-art">' + c.art + '</div><div class="xi-body">' + c.body + "</div>";
+        void card.offsetWidth; card.className = "xi-card in";
+        dots.innerHTML = CARDS.map(function (_, i) { return "<i" + (i === at ? ' class="on"' : "") + "></i>"; }).join("");
+        next.textContent = lastCard ? "LET'S GO" : "NEXT";
+        next.classList.toggle("go", lastCard);
+      }
+      function rules() {
+        if (ruled) return; ruled = true;
+        white = true; ov.classList.add("white", "ruled");
+        timers.forEach(clearTimeout);
+        if (bell) fade(bell);
+        show();
+      }
+      next.onclick = function () { if (at < CARDS.length - 1) { at++; try { playDraw(1); } catch (e) {} show(); } else close(); };
+      var sx = null, sy = 0, rl = ov.querySelector(".xi-rules");
+      rl.addEventListener("touchstart", function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+      rl.addEventListener("touchend", function (e) {
+        if (sx === null) return;
+        var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+        if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        var turned = false;
+        if (dx < 0 && at < CARDS.length - 1) { at++; turned = true; } else if (dx > 0 && at > 0) { at--; turned = true; }
+        if (turned) { try { playDraw(1); } catch (err) {} show(); }
+      }, { passive: true });
+
+      function fade(b) {
+        var v0 = b.volume, n = 0, fi = setInterval(function () {
+          n++; try { b.volume = Math.max(0, v0 * (1 - n / 10)); } catch (e) {}
+          if (n >= 10) { clearInterval(fi); try { b.pause(); } catch (e) {} }
+        }, 40);
+      }
       function close() {
         if (closed) return; closed = true;
         timers.forEach(clearTimeout); cancelAnimationFrame(raf);
-        if (bell) {
-          // the bells fade out rather than cut off
-          var b = bell, v0 = b.volume, n = 0, fi = setInterval(function () {
-            n++; try { b.volume = Math.max(0, v0 * (1 - n / 10)); } catch (e) {}
-            if (n >= 10) { clearInterval(fi); try { b.pause(); } catch (e) {} }
-          }, 40);
-        }
+        if (bell && !ruled) fade(bell);
         ov.classList.remove("on");
         setTimeout(function () { ov.remove(); if (done) done(); }, 520);
       }
-      ov.querySelector(".go").addEventListener("click", close);
-      ov.querySelector(".skip").addEventListener("click", close);
-      ov.addEventListener("click", function () { if (ov.classList.contains("done")) close(); });
+      // SKIP: during the piece, straight to the rules; on the rules, in
+      ov.querySelector(".skip").addEventListener("click", function () { if (ruled) close(); else rules(); });
     }
     return { play: play };
   })();
