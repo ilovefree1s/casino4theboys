@@ -9,14 +9,14 @@
      their cards (face down at the poker tables until the showdown) and how the hand came out. */
   var VS = (function () {
     // table button -> the screen it opens; the tables vs mode works at so far
-    var TABLES = { "bjm-freebet": "blackjack", "bjm-blazing": "blackjack", "bjm-doubledown": "doubledown",
+    var TABLES = { "bjm-freebet": "blackjack", "bjm-blazing": "blackjack", "bjm-doubledown": "doubledown", "bjm-breakout": "breakout",
                    "pk-uth": "holdem", "pk-headsup": "holdem", "pk-shortdeck": "holdem",
                    "pk-djwild": "djwild", "pk-mini": "miniuth", "pk-suits": "iluvsuits", "pk-shootout": "shootout" };
-    var NAMES = { "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "bjm-doubledown": "Double Down Madness", "pk-uth": "Ultimate Texas Hold'em",
+    var NAMES = { "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "bjm-doubledown": "Double Down Madness", "bjm-breakout": "Breakout Blackjack", "pk-uth": "Ultimate Texas Hold'em",
                   "pk-headsup": "Heads Up Hold'em", "pk-shortdeck": "Short Deck UTH",
                   "pk-djwild": "DJ Wild", "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-shootout": "Shootout" };
     /** The blackjack screens: their hands sit side by side, face up, instead of over the spots. */
-    var CARDTABLE = { blackjack: 1, doubledown: 1 };
+    var CARDTABLE = { blackjack: 1, doubledown: 1, breakout: 1 };
     /** Every screen a vs table opens. */
     var SCREENS = Object.keys(TABLES).map(function (k) { return TABLES[k]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var room = null;            // { room, status, game, money, host, other }
@@ -503,6 +503,10 @@
       shootout: function () {
         return [["so-badbeat", "bb", "BAD BEAT", "b"], ["so-poker", "poker", "BET", "b"], ["so-bonus", "bonus", "BONUS", "b"]];
       },
+      breakout: function () {
+        // its spots carry their own names, so no labels
+        return [["bo-spot-player", "player", ""], ["bo-spot-dealer", "dealer", ""], ["bo-spot-breakout", "breakout", ""], ["bo-spot-tie", "tie", ""], ["bo-spot-pair", "pair", ""]];
+      },
       doubledown: function () {
         return [["dd-pushspot", "l", "PUSH 22", "b", 32], ["dd-betspot", "m", "BET", "b"], ["dd-pairspot", "r", "PAIR SQUARE", "b", 32]];
       },
@@ -512,14 +516,14 @@
       }
     };
     function spotsBox(scr) {
-      var BOX = { blackjack: ".bj-spots, .bj-sidespots", doubledown: "#dd-spots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
+      var BOX = { blackjack: ".bj-spots, .bj-sidespots", doubledown: "#dd-spots", breakout: ".bo-spots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
       return document.querySelector("#screen-" + scr + " " + BOX[scr].split(", ").join(", #screen-" + scr + " "));
     }
     function hasChips(el) { var p = el && el.querySelector(".placed"); return !!(p && p.innerHTML && p.style.display !== "none"); }
     /** The bet's name beside each spot that has chips on it. */
     function labels(root, prefix, map) {
       map.forEach(function (m) {
-        var el = root.querySelector("#" + prefix + m[0]); if (!el) return;
+        var el = root.querySelector("#" + prefix + m[0]); if (!el || !m[2]) return;
         var lab = el.querySelector(":scope > .vs-lab");
         if (hasChips(el)) { if (!lab) { lab = document.createElement("span"); lab.className = "vs-lab " + m[3]; lab.textContent = m[2]; el.appendChild(lab); } }
         else if (lab) lab.remove();
@@ -565,6 +569,7 @@
     var handEl = el("div"); handEl.id = "vs-hand"; handEl.className = "bj-hands";
     function handDraw(screen, f) {
       if (screen.id === "screen-doubledown") return ddHandDraw(screen, f);
+      if (screen.id === "screen-breakout") return boHandDraw(screen, f);
       var mine = screen.querySelector("#bj-hands");
       if (!mine) { handEl.remove(); return; }
       var par = mine.parentNode; // inside the table, so it takes the table's colours
@@ -621,6 +626,28 @@
       handEl.style.top = (sr2.top - pr.top) + "px";
       handEl.style.width = sr2.width + "px";
     }
+    /** Breakout: their hands under their photo (or name), drawn the way the table draws mine. */
+    function boHandDraw(screen, f) {
+      var mine = screen.querySelector("#bo-player"), side = mine && mine.previousElementSibling;
+      if (!mine || !side) { handEl.remove(); return; }
+      var par = mine.parentNode;
+      if (handEl.parentNode !== par) par.appendChild(handEl);
+      if (getComputedStyle(par).position === "static") par.style.position = "relative";
+      handEl.className = "vs-bohand";
+      var hs = f && f.c && f.c.length && f.c[0].length ? f.c : null, net = f && f.n != null ? f.n : null;
+      var badge = net == null ? "" : '<span class="vs-net ' + (net > 0 ? "w" : net < 0 ? "l" : "p") + '">' +
+        (net > 0 ? "+$" + fmt(net) : net < 0 ? "−$" + fmt(-net) : "push") + "</span>";
+      var status = !friend || friend.table !== table ? "not at this table yet" : !hs && !(f && f.b) ? "betting…" : "";
+      handEl.innerHTML = '<div class="bo-who"><span class="nm">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + '</span><span class="rule"></span>' + badge + "</div>" +
+        '<div class="bo-row you' + (hs && hs.length > 2 ? " many" : "") + '">' + (hs ? hs.map(function (h) {
+          return '<div class="bo-hand"><div class="cards">' + h.map(function (c) { return real(c, true); }).join("") + "</div></div>";
+        }).join("") : '<div class="bo-hand"><div class="cards"><div class="slot"></div></div></div>') + "</div>" +
+        (status ? '<div class="vs-hs">' + status + "</div>" : "");
+      var pr = par.getBoundingClientRect(), sr2 = side.getBoundingClientRect();
+      handEl.style.left = (sr2.right - pr.left) + "px";
+      handEl.style.top = (sr2.top - pr.top) + "px";
+      handEl.style.width = sr2.width + "px";
+    }
     /** Their half of the table: name and cards on top, then their bets on a copy of my spots. */
     function seatDraw() {
       var scr = screenNow();
@@ -651,7 +678,7 @@
       [].forEach.call(copy.querySelectorAll("[id]"), function (e) { e.id = "vsf-" + e.id; });
       copy.removeAttribute("id"); copy.classList.add("vs-copy");
       [].forEach.call(copy.querySelectorAll(".vs-lab, .mu-sidepill, .dj-pill, .dd-pill"), function (e) { e.remove(); });
-      [].forEach.call(copy.querySelectorAll(".dim, .armed"), function (e) { e.classList.remove("dim", "armed"); });
+      [].forEach.call(copy.querySelectorAll(".dim, .armed, .off"), function (e) { e.classList.remove("dim", "armed", "off"); });
       var a = (f && f.a) || {}, on = null, off = null;
       // the ring colours: lit with chips on it, faint without (taken from my own spots)
       map.forEach(function (m) { var mine = box.querySelector("#" + m[0] + " .ring, #" + m[0] + " .dia"); if (mine) { if (hasChips(box.querySelector("#" + m[0]))) on = on || mine.style.borderColor; else off = off || mine.style.borderColor; } });
@@ -669,6 +696,9 @@
             if (!cap) { cap = document.createElement("span"); cap.className = "cap"; cap.innerHTML = m[2].replace(" ", "<br>"); e.appendChild(cap); }
             if (shape && off) shape.style.borderColor = off;
           }
+        } else if (scr === "breakout") {
+          var rg = e.querySelector(".ring");
+          if (rg) rg.innerHTML = v > 0 ? '<span class="placed">' + chipHtml(v, m[1] === "player" || m[1] === "dealer" ? 46 : 38) + "</span>" : '<span class="empty">TAP</span>';
         } else if (pl) {
           if (v > 0) { pl.innerHTML = chipHtml(v, m[4] === undefined ? (/betspot$/.test(m[0]) ? undefined : 38) : m[4]); pl.style.display = "block"; }
           else { pl.innerHTML = ""; pl.style.display = "none"; }

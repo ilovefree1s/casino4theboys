@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.04"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.05"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2493,6 +2493,37 @@ _vs_mod("DoubleDown", [
      "        var playOut = push22Stake > 0 || !handDead || typeof VS !== \"undefined\" && VS.live(\"doubledown\");"),
     ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
     ("    function renderPlayer() {", "    function renderPlayer() {\n      vsState();"),
+])
+_vs_mod("Breakout", [
+    ("    function draw() { if (!shoe.length) shoe = buildShoe(BOE.DECKS); return shoe.pop(); }",
+     "    function draw() { if (typeof VS !== \"undefined\" && VS.live(\"breakout\")) return VS.mine(); if (!shoe.length) shoe = buildShoe(BOE.DECKS); return shoe.pop(); }\n"
+     "    function drawHouse() { if (typeof VS !== \"undefined\" && VS.live(\"breakout\")) return VS.house(); return draw(); }\n"
+     "    function vsl() { return typeof VS !== \"undefined\" && VS.live(\"breakout\"); }\n"
+     "    /** What the other seat sees of mine: my hands face up, what's riding, how it came out. */\n"
+     "    function vsState() {\n"
+     "      if (typeof VS === \"undefined\" || !VS.at(\"breakout\")) return;\n"
+     "      var bt = phase === \"betting\";\n"
+     "      var net = phase === \"result\" && res ? res.main + res.breakout + res.tie + res.pair : null;\n"
+     "      var spots = { player: bt ? bets.player : side === \"player\" ? staked() : 0, dealer: bets.dealer, breakout: bets.breakout, tie: bets.tie, pair: bets.pair };\n"
+     "      VS.state({ cards: bt ? [] : hands.map(function (h) { return h.cards; }), bet: sum(spots), net: net, phase: phase, show: true, spots: spots });\n"
+     "    }"),
+    ("      var fresh = shoe.length < RESHUFFLE_AT, first = !shoe.length;",
+     "      // at a vs table the deal waits for the other seat's bet, then comes off the shared deck\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(BOE.DECKS); })) { renderAll(); return; }\n"
+     "      var fresh = shoe.length < RESHUFFLE_AT, first = !shoe.length;"),
+    ("to.push(draw()); renderCards();", "to.push(to === dealer ? drawHouse() : draw()); renderCards();"),
+    ("dealer.push(draw())", "dealer.push(drawHouse())"),
+    ("    function dealerPlay() {\n      phase = \"dealer\";",
+     "    function dealerPlay() {\n"
+     "      // the dealer waits until both seats have played\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", dealerPlay)) { phase = \"dealer\"; setMessage(\"Standing\"); renderAll(); return; }\n"
+     "      phase = \"dealer\";"),
+    # at a vs table every hand goes through the dealer (so both phones see the same dealer hand and nobody waits forever)
+    ("        return t(800, finish);", "        return t(800, vsl() && !db ? dealerPlay : finish);"),
+    ("      if (hands.every(function (h) { return BOE.bust(h.cards); })) { holeUp = true; renderAll(); return t(500, finish); }",
+     "      if (!vsl() && hands.every(function (h) { return BOE.bust(h.cards); })) { holeUp = true; renderAll(); return t(500, finish); }"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderCards() {", "    function renderCards() {\n      vsState();"),
 ])
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
