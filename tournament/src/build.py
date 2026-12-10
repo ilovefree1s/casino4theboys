@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.92"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.93"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2313,17 +2313,24 @@ h = h.replace(_o, """        var owed = self.getDebt(), credit = self.canTakeMar
           return true;
         }
         if (TT.on && (TT.small || TT.rb) && (TT.fun || !credit)) {""")
-# ---- Mini UTH: pay tables brought down to about regular UTH's house edge (v2.79) ----
-# Exact over every deal with perfect play: the Blind paying on a straight gave players an 8% edge; the
-# Bonus paying on a pair and a flush paid back 2.1x. Now: Blind 30/6/4 (straight pushes) = 2.03% house,
-# Bonus 100/40/30/4 (straight or better) = about 5.7% house. Flush Plus was already fine (7.3%).
+# ---- Mini UTH pay tables ----
+# 3 Card Bonus (v2.93): it plays on the three community cards alone, like a blind hand of Three Card Poker,
+# never the player's own card (Light & Wonder's rules: "based solely on the three community cards").
+# The official table, 50/40/30/6/3/1 (pair or better), is then a 7.10% house edge, exact over all 22,100 boards.
+# (v2.79 had cut it to 100/40/30/4 because, paid on the player's own hand, it was paying back 2.1x.)
+# Blind: still 30/6/4 with a straight pushing (v2.79), 2.03% house edge. The official table (40/8/5/1)
+# comes out 8% in the player's favour under this game's main rules, so those need checking first.
 _o = """    var BLIND = [[6, 40], [5, 8], [4, 5], [3, 1]];
     var FLUSH_PLUS = [[6, 200], [5, 40], [4, 10], [3, 2], [2, 1]];
     var BONUS = [[6, 50], [5, 40], [4, 30], [3, 6], [2, 3], [1, 1]];"""
 assert h.count(_o) == 1
 h = h.replace(_o, """    var BLIND = [[6, 30], [5, 6], [4, 4]];
     var FLUSH_PLUS = [[6, 200], [5, 40], [4, 10], [3, 2], [2, 1]];
-    var BONUS = [[6, 100], [5, 40], [4, 30], [3, 4]];""")
+    var BONUS = [[6, 50], [5, 40], [4, 30], [3, 6], [2, 3], [1, 1]];""")
+_o = """      var bn = bonus > 0 ? rung(BONUS, p.cat) : -1;"""
+assert h.count(_o) == 1
+h = h.replace(_o, """      // the 3 Card Bonus is the three community cards on their own, never the player's card
+      var bn = bonus > 0 && community.length === 3 ? rung(BONUS, score3(community).cat) : -1;""")
 assert h.count("/*SEATCSS*/") == 1
 h = h.replace("/*SEATCSS*/", (here / "seat-fs.css").read_text() if SEAT else _OLDFS)
 open(out, "w", encoding="utf-8").write(h)
