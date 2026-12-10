@@ -11,12 +11,14 @@
     // table button -> the screen it opens; the tables vs mode works at so far
     var TABLES = { "bjm-freebet": "blackjack", "bjm-blazing": "blackjack", "bjm-doubledown": "doubledown", "bjm-breakout": "breakout",
                    "pk-uth": "holdem", "pk-headsup": "holdem", "pk-shortdeck": "holdem",
-                   "pk-djwild": "djwild", "pk-mini": "miniuth", "pk-suits": "iluvsuits", "pk-shootout": "shootout" };
+                   "pk-djwild": "djwild", "pk-mini": "miniuth", "pk-suits": "iluvsuits", "pk-shootout": "shootout", "pk-threecard": "threecard", "pk-mstud": "mstud" };
     var NAMES = { "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "bjm-doubledown": "Double Down Madness", "bjm-breakout": "Breakout Blackjack", "pk-uth": "Ultimate Texas Hold'em",
                   "pk-headsup": "Heads Up Hold'em", "pk-shortdeck": "Short Deck UTH",
-                  "pk-djwild": "DJ Wild", "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-shootout": "Shootout" };
+                  "pk-djwild": "DJ Wild", "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-shootout": "Shootout", "pk-threecard": "Three Card Poker", "pk-mstud": "Mississippi Stud" };
     /** The blackjack screens: their hands sit side by side, face up, instead of over the spots. */
     var CARDTABLE = { blackjack: 1, doubledown: 1, breakout: 1 };
+    /** Tables that draw their own spots: a ring with the bet's name under it. */
+    var RINGS = { breakout: 1, threecard: 1, mstud: 1 };
     /** Every screen a vs table opens. */
     var SCREENS = Object.keys(TABLES).map(function (k) { return TABLES[k]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var room = null;            // { room, status, game, money, host, other }
@@ -503,6 +505,12 @@
       shootout: function () {
         return [["so-badbeat", "bb", "BAD BEAT", "b"], ["so-poker", "poker", "BET", "b"], ["so-bonus", "bonus", "BONUS", "b"]];
       },
+      mstud: function () {
+        return [["ms-spot-s3", "s3", ""], ["ms-spot-s4", "s4", ""], ["ms-spot-s5", "s5", ""], ["ms-spot-bonus", "bonus", ""], ["ms-spot-ante", "ante", ""]];
+      },
+      threecard: function () {
+        return [["tc-spot-six", "six", ""], ["tc-spot-pp", "pp", ""], ["tc-spot-ante", "ante", ""], ["tc-spot-play", "play", ""]];
+      },
       breakout: function () {
         // its spots carry their own names, so no labels
         return [["bo-spot-player", "player", ""], ["bo-spot-dealer", "dealer", ""], ["bo-spot-breakout", "breakout", ""], ["bo-spot-tie", "tie", ""], ["bo-spot-pair", "pair", ""]];
@@ -516,7 +524,7 @@
       }
     };
     function spotsBox(scr) {
-      var BOX = { blackjack: ".bj-spots, .bj-sidespots", doubledown: "#dd-spots", breakout: ".bo-spots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
+      var BOX = { blackjack: ".bj-spots, .bj-sidespots", doubledown: "#dd-spots", breakout: ".bo-spots", threecard: ".tc-spots", mstud: ".ms-spots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
       return document.querySelector("#screen-" + scr + " " + BOX[scr].split(", ").join(", #screen-" + scr + " "));
     }
     function hasChips(el) { var p = el && el.querySelector(".placed"); return !!(p && p.innerHTML && p.style.display !== "none"); }
@@ -685,7 +693,7 @@
       map.forEach(function (m) {
         var e = copy.querySelector("#vsf-" + m[0]); if (!e) return;
         var v = +a[m[1]] || 0, pl = e.querySelector(".placed"), cap = e.querySelector(".cap"), shape = e.querySelector(".ring, .dia");
-        if (poker) {
+        if (poker && !RINGS[scr]) {
           if (v > 0) {
             if (cap) cap.remove();
             if (!pl) { pl = document.createElement("div"); pl.className = "placed"; e.appendChild(pl); }
@@ -696,9 +704,12 @@
             if (!cap) { cap = document.createElement("span"); cap.className = "cap"; cap.innerHTML = m[2].replace(" ", "<br>"); e.appendChild(cap); }
             if (shape && off) shape.style.borderColor = off;
           }
-        } else if (scr === "breakout") {
+        } else if (RINGS[scr]) {
+          // these tables draw their own spots: a ring and the bet's name under it
           var rg = e.querySelector(".ring");
-          if (rg) rg.innerHTML = v > 0 ? '<span class="placed">' + chipHtml(v, m[1] === "player" || m[1] === "dealer" ? 46 : 38) + "</span>" : '<span class="empty">TAP</span>';
+          if (rg) rg.innerHTML = v > 0 ? '<span class="placed">' + chipHtml(v, scr !== "breakout" ? 42 : m[1] === "player" || m[1] === "dealer" ? 46 : 38) + "</span>"
+            : '<span class="empty">' + (m[1] === "play" ? "PLAY" : /^s[345]$/.test(m[1]) ? "1-3X" : "TAP") + "</span>";
+          var sp = e.querySelector(".tc-spot.raise, .ms-spot.raise"); if (sp) sp.classList.toggle("on", v > 0);
         } else if (pl) {
           if (v > 0) { pl.innerHTML = chipHtml(v, m[4] === undefined ? (/betspot$/.test(m[0]) ? undefined : 38) : m[4]); pl.style.display = "block"; }
           else { pl.innerHTML = ""; pl.style.display = "none"; }

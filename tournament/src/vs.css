@@ -119,6 +119,14 @@
   .vs-bohand .vs-net { font: 800 11px system-ui, sans-serif; color: #F5F1E8; border-radius: 999px; padding: 2px 7px; background: #5A5A2A; }
   .vs-bohand .vs-net.w { background: #1F8A4C; } .vs-bohand .vs-net.l { background: #8E2B1E; }
   .vs-bohand .vs-hs { font-size: 11px; color: #CDB8C9; }
+  /* Three Card: my spots on the left half, theirs on the right. */
+  #screen-threecard.vs-on .tc-pays { display: none; }
+  #screen-threecard.vs-on .tc-felt { grid-template-columns: 50% 50%; }
+  #screen-threecard.vs-on .tc-spots:not(.vs-copy) { grid-column: 1; }
+  /* Mississippi Stud: my spots on the left half, theirs on the right. */
+  #screen-mstud.vs-on .ms-pays { display: none; }
+  #screen-mstud.vs-on .ms-felt { grid-template-columns: 50% 50%; }
+  #screen-mstud.vs-on .ms-spots:not(.vs-copy) { grid-column: 1; }
   /* The bet's name beside a spot with chips on it. */
   .vs-lab { position: absolute; z-index: 2; pointer-events: none; font-family: var(--display); font-style: normal; font-size: 8.5px; line-height: 1.1;
     letter-spacing: .06em; color: #F4EEF6; text-shadow: 0 1px 2px #000, 0 0 4px #000; width: 46px; }

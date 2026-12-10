@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.05"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.06"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2522,6 +2522,52 @@ _vs_mod("Breakout", [
     ("        return t(800, finish);", "        return t(800, vsl() && !db ? dealerPlay : finish);"),
     ("      if (hands.every(function (h) { return BOE.bust(h.cards); })) { holeUp = true; renderAll(); return t(500, finish); }",
      "      if (!vsl() && hands.every(function (h) { return BOE.bust(h.cards); })) { holeUp = true; renderAll(); return t(500, finish); }"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderCards() {", "    function renderCards() {\n      vsState();"),
+])
+_vs_mod("ThreeCard", [
+    ("    function net() { return res.ante + res.play + res.bonus + res.pp + res.six; }",
+     "    function net() { return res.ante + res.play + res.bonus + res.pp + res.six; }\n"
+     "    function vsl() { return typeof VS !== \"undefined\" && VS.live(\"threecard\"); }\n"
+     "    /** What the other seat sees of mine: my cards face down until the result, what's riding, how it came out. */\n"
+     "    function vsState() {\n"
+     "      if (typeof VS === \"undefined\" || !VS.at(\"threecard\")) return;\n"
+     "      var bt = phase === \"betting\";\n"
+     "      var spots = { six: bets.six, pp: bets.pp, ante: folded ? 0 : bets.ante, play: play };\n"
+     "      VS.state({ cards: bt ? [] : [you], bet: spots.six + spots.pp + spots.ante + spots.play, net: phase === \"result\" ? net() : null,\n"
+     "        phase: folded ? \"fold\" : phase, show: phase === \"result\", spots: spots });\n"
+     "    }"),
+    ("      var d = buildShoe(1);",
+     "      // at a vs table the deal waits for the other seat's bet, then comes off the shared deck\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(1); })) { renderAll(); return; }\n"
+     "      var d = buildShoe(1);"),
+    ("      var y = [d.pop(), d.pop(), d.pop()], dl = [d.pop(), d.pop(), d.pop()];",
+     "      var y = vsl() ? [VS.mine(), VS.mine(), VS.mine()] : [d.pop(), d.pop(), d.pop()], dl = vsl() ? [VS.house(), VS.house(), VS.house()] : [d.pop(), d.pop(), d.pop()];"),
+    ("    function reveal() {\n",
+     "    function reveal() {\n"
+     "      // the dealer turns over once both seats are in or out\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", reveal)) { renderAll(); return; }\n"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderCards() {", "    function renderCards() {\n      vsState();"),
+])
+_vs_mod("MissStud", [
+    ("    function total() { return ante + side; }",
+     "    function total() { return ante + side; }\n"
+     "    function vsl() { return typeof VS !== \"undefined\" && VS.live(\"mstud\"); }\n"
+     "    /** What the other seat sees of mine: my two cards face down until the result, what's riding, how it came out. */\n"
+     "    function vsState() {\n"
+     "      if (typeof VS === \"undefined\" || !VS.at(\"mstud\")) return;\n"
+     "      var bt = phase === \"betting\";\n"
+     "      var spots = { ante: folded ? 0 : ante, bonus: side, s3: folded ? 0 : st[0], s4: folded ? 0 : st[1], s5: folded ? 0 : st[2] };\n"
+     "      VS.state({ cards: bt ? [] : [hole], bet: spots.ante + spots.bonus + spots.s3 + spots.s4 + spots.s5, net: phase === \"result\" ? net + bNet : null,\n"
+     "        phase: folded ? \"fold\" : phase, show: phase === \"result\", spots: spots });\n"
+     "    }"),
+    ("      var d = buildShoe(1);\n      hole = [];",
+     "      // at a vs table the deal waits for the other seat's bet, then comes off the shared deck\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(1); })) { renderAll(); return; }\n"
+     "      var d = buildShoe(1);\n      hole = [];"),
+    ("      var h = [d.pop(), d.pop()], bo = [d.pop(), d.pop(), d.pop()];",
+     "      var h = vsl() ? [VS.mine(), VS.mine()] : [d.pop(), d.pop()], bo = vsl() ? [VS.house(), VS.house(), VS.house()] : [d.pop(), d.pop(), d.pop()];"),
     ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
     ("    function renderCards() {", "    function renderCards() {\n      vsState();"),
 ])
