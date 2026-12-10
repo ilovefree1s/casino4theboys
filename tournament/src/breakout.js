@@ -7,11 +7,12 @@
        the dealer's, and then the dealer plays. The bet pays 1:1 when the dealer
        beats the player, or stays up while the player busts; dealer blackjack
        pays 3:2. Both bust, both blackjack, or the player busts against a dealer
-       17: push. Anything else (a tie, a dealer bust) loses.
+       17, or a tie: push. Anything else (a dealer bust, the player ahead) loses.
      Side bets: BREAKOUT (both bust, paid by how many cards it took) and SUPER
      TIE (dealer bet only), PAIR UP (either first two cards a pair, any bet).
-     Official rules (Nevada Gaming Control Board). As written they're hard on
-     the dealer bet: about 13% house edge; Breakout ~18%, Super Tie ~18%,
+     Official rules (Nevada Gaming Control Board), except a tie on the dealer bet
+     pushes here (the official game loses it: ~11.4% edge; pushing: ~1.8%, from a
+     50M-hand run). Side bets as written: Breakout ~18%, Super Tie ~18%,
      Pair Up ~16% (6 decks, from a 4M-hand run).
      Campaign, Play Testing and the one-wallet tournament weeks (a points week hides it until its server lists it).
      ============================================================ */
@@ -38,7 +39,7 @@
       if (pt > 21 && dt > 21) return b;
       if (pt > 21) return dt === 17 ? b : b * 2;
       if (dt > 21) return 0;
-      return dt > pt ? b * 2 : 0;
+      return dt > pt ? b * 2 : dt === pt ? b : 0;   // a tie pushes (house rule; the official game loses it)
     }
     /** PLAYER bet on one hand: plain blackjack. [natural] = an unsplit two-card 21. */
     function playerBet(p, d, stake, natural) {
@@ -435,8 +436,8 @@
       if (side === "dealer") {
         var p = hands[0].cards, pt = BOE.total(p), dt = BOE.total(dealer);
         msg = res.main > 0 ? (BOE.bj(dealer) ? "Dealer blackjack pays 3:2 · +$" : "Dealer wins · +$") + money(res.main)
-          : res.main === 0 ? (BOE.bust(p) && BOE.bust(dealer) ? "Both bust — push" : BOE.bj(p) ? "Two blackjacks — push" : "Player busts on a dealer 17 — push")
-          : BOE.bj(p) ? "Player blackjack — dealer loses" : dt > 21 ? "Dealer busts" : pt === dt ? "Tie — dealer bet loses" : "Player beats the dealer";
+          : res.main === 0 ? (BOE.bust(p) && BOE.bust(dealer) ? "Both bust — push" : BOE.bj(p) ? "Two blackjacks — push" : pt === dt ? "Tie — push" : "Player busts on a dealer 17 — push")
+          : BOE.bj(p) ? "Player blackjack — dealer loses" : dt > 21 ? "Dealer busts" : "Player beats the dealer";
       } else {
         msg = hands.length > 1 ? (res.main > 0 ? "Up " + signed(res.main) + " on the split" : res.main < 0 ? "Down " + signed(res.main).replace("−", "") + " on the split" : "Even on the split")
           : res.main > 0 ? (BOE.bj(hands[0].cards) && !hands[0].doubled ? "Blackjack pays 3:2 · +$" : "You win · +$") + money(res.main)
