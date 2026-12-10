@@ -10,9 +10,13 @@
   var VS = (function () {
     // table button -> the screen it opens; the tables vs mode works at so far
     var TABLES = { "bjm-freebet": "blackjack", "bjm-blazing": "blackjack",
-                   "pk-uth": "holdem", "pk-headsup": "holdem", "pk-shortdeck": "holdem" };
+                   "pk-uth": "holdem", "pk-headsup": "holdem", "pk-shortdeck": "holdem",
+                   "pk-djwild": "djwild", "pk-mini": "miniuth", "pk-suits": "iluvsuits", "pk-shootout": "shootout" };
     var NAMES = { "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "pk-uth": "Ultimate Texas Hold'em",
-                  "pk-headsup": "Heads Up Hold'em", "pk-shortdeck": "Short Deck UTH" };
+                  "pk-headsup": "Heads Up Hold'em", "pk-shortdeck": "Short Deck UTH",
+                  "pk-djwild": "DJ Wild", "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-shootout": "Shootout" };
+    /** Every screen a vs table opens. */
+    var SCREENS = Object.keys(TABLES).map(function (k) { return TABLES[k]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var room = null;            // { room, status, game, money, host, other }
     var table = "";             // the table button I last sat down at
     var last = 0, pollT = 0, pingT = 0, online = [], invites = [], seenInv = {};
@@ -385,7 +389,7 @@
       btn.classList.toggle("live", !!room);
       btn.innerHTML = !room ? "VS" : btn.classList.contains("arm") ? (tight ? "X" : "LEAVE?") : tight ? "VS" : (room.status === "invited" ? "…" : "") + esc(room.other);
       // the table's message line says what we're waiting for
-      var w = [waiting(), chalLine()].filter(Boolean).join("\n"), m = document.querySelector(".screen.on #bj-message, .screen.on #uth-message");
+      var w = [waiting(), chalLine()].filter(Boolean).join("\n"), m = document.querySelector(".screen.on [id$=-message]");
       var tag = document.getElementById("vs-wait");
       if (w && m) { if (!tag) { tag = el("div"); tag.id = "vs-wait"; } tag.textContent = w; m.parentNode.insertBefore(tag, m.nextSibling); }
       else if (tag) tag.remove();
@@ -455,7 +459,7 @@
     }
     /** The vs class on the table's screen hides its pay tables to make room for the second seat. */
     function classes() {
-      ["blackjack", "holdem"].forEach(function (scr) {
+      SCREENS.forEach(function (scr) {
         var s = document.getElementById("screen-" + scr);
         if (s) s.classList.toggle("vs-on", open() && TABLES[table] === scr && room.game === table);
       });
@@ -468,13 +472,29 @@
         return [["uth-badbeat", "bb", hu ? "POCKET BONUS" : "BAD BEAT", "l"], ["uth-trips", "trips", hu ? "TRIPS PLUS" : "TRIPS", "r"],
                 ["uth-ante", "ante", "ANTE", "l"], ["uth-blind", "blind", hu ? "ODDS" : "BLIND", "r"], ["uth-play", "play", "PLAY", "r"]];
       },
+      djwild: function () {
+        return [["dj-badbeat", "bb", "BAD BEAT", "l"], ["dj-trips", "trips", "TRIPS", "r"],
+                ["dj-ante", "ante", "ANTE", "l"], ["dj-blind", "blind", "BLIND", "r"], ["dj-play", "play", "PLAY", "r"]];
+      },
+      miniuth: function () {
+        return [["mu-flushplus", "fp", "FLUSH PLUS", "l"], ["mu-bonus", "bonus", "3 CARD", "r"],
+                ["mu-ante", "ante", "ANTE", "l"], ["mu-blind", "blind", "BLIND", "r"], ["mu-play", "play", "PLAY", "r"]];
+      },
+      iluvsuits: function () {
+        return [["is-raise", "raise", "RAISE", "r"], ["is-flushrush", "fr", "FLUSH RUSH", "l"], ["is-superrush", "sr", "SUPER RUSH", "r"],
+                ["is-ante", "ante", "ANTE", "r"]];
+      },
+      shootout: function () {
+        return [["so-badbeat", "bb", "BAD BEAT", "b"], ["so-poker", "poker", "BET", "b"], ["so-bonus", "bonus", "BONUS", "b"]];
+      },
       blackjack: function () {
         return [["bj-boyspot", "l", "4 THE BOYS", "b"], ["bj-luxspot", "l", "TRILUX", "b"], ["bj-betspot", "m", "BET", "r"],
                 ["bj-push22spot", "r", "PUSH 22", "b"], ["bj-busterspot", "r", "SUPER BUSTER", "b"]];
       }
     };
     function spotsBox(scr) {
-      return document.querySelector(scr === "blackjack" ? "#screen-blackjack .bj-spots, #screen-blackjack .bj-sidespots" : "#screen-holdem #uth-spots");
+      var BOX = { blackjack: ".bj-spots, .bj-sidespots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
+      return document.querySelector("#screen-" + scr + " " + BOX[scr].split(", ").join(", #screen-" + scr + " "));
     }
     function hasChips(el) { var p = el && el.querySelector(".placed"); return !!(p && p.innerHTML && p.style.display !== "none"); }
     /** The bet's name beside each spot that has chips on it. */
@@ -496,7 +516,7 @@
     function live(scr) { return open() && TABLES[table] === scr && room.game === table && screenNow() === scr; }
     // the table redraws its spots all the time: put the names back the moment it does
     var mo = window.MutationObserver ? new MutationObserver(function () { myLabels(); }) : null;
-    ["screen-blackjack", "screen-holdem"].forEach(function (id) { var e = document.getElementById(id); if (e && mo) mo.observe(e, { childList: true, subtree: true }); });
+    SCREENS.forEach(function (scr) { var e = document.getElementById("screen-" + scr); if (e && mo) mo.observe(e, { childList: true, subtree: true }); });
     var seatEl = el("div"); seatEl.id = "vs-seat";
     function mini(code, up) {
       if (!up) return '<span class="vs-c back"></span>';
@@ -507,7 +527,7 @@
     /** A real card, as the table draws them (poker: a little smaller than mine). */
     function real(code, up) {
       var r = code.slice(0, -1), su = code.slice(-1);
-      return cardEl({ rank: r, suit: su, red: su === "♥" || su === "♦" }, up).outerHTML;
+      return cardEl({ rank: r, suit: su, red: su === "♥" || su === "♦", joker: su === "★" }, up).outerHTML;
     }
     /** Blackjack: their hand beside mine, drawn the way mine is: their name where mine says YOUR HAND. */
     var handEl = el("div"); handEl.id = "vs-hand"; handEl.className = "bj-hands";

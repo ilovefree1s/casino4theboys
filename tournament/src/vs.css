@@ -33,8 +33,8 @@
   #screen-blackjack.vs-on .bj-paytable, #screen-blackjack.vs-on .bj-push22pays, #screen-blackjack.vs-on .b7-trilux,
   #screen-holdem.vs-on .uth-pays { visibility: hidden; }
   /* Two seats: my spots take the left half of the felt, theirs the right. */
-  #screen-holdem.vs-on #uth-spots { width: 50%; align-self: flex-start; }
-  #screen-holdem.vs-on .uth-pays, #screen-blackjack.vs-on .bj-paytable, #screen-blackjack.vs-on .bj-push22pays,
+  .screen.vs-on:not(#screen-blackjack) .uth-spots:not(.vs-copy) { width: 50%; align-self: flex-start; }
+  .screen.vs-on .uth-pays, #screen-blackjack.vs-on .bj-paytable, #screen-blackjack.vs-on .bj-push22pays,
   #screen-blackjack.vs-on .b7-trilux { display: none; }
   #screen-blackjack.vs-on .bj-spots { width: 50%; margin-right: auto; height: 146px; }
   /* each seat's three spots in a tight triangle: the side bets close in over the bet */
@@ -79,8 +79,8 @@
   .vs-lab.r { left: 100%; margin-left: 4px; top: 50%; transform: translateY(-50%); text-align: left; }
   .vs-lab.b { top: 100%; margin-top: 3px; left: 50%; transform: translateX(-50%); width: 72px; text-align: center; }
   /* Poker's spots run a touch smaller side by side, so each name has room beside its spot. */
-  #screen-holdem.vs-on .uth-spots .mid { zoom: .82; }
-  #screen-holdem.vs-on .vs-lab { font-size: 10.5px; width: 52px; }
+  .screen.vs-on .uth-spots .mid { zoom: .82; }
+  .screen.vs-on:not(#screen-blackjack) .vs-lab { font-size: 10.5px; width: 52px; }
   /* Their half: a copy of my spots with their chips on it, their name on top. */
   #vs-seat { position: absolute; z-index: 6; pointer-events: none; }
   #vs-seat .vs-hd { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 6px; }
@@ -90,6 +90,18 @@
   #vs-seat .vs-cards { display: flex; gap: 2px; }
   #vs-seat .vs-cards.big { gap: 4px; }
   #vs-seat .vs-cards.big .card { zoom: .8; }
+  /* five-card hands and up: overlapped a little so they stay in their half */
+  #vs-seat .vs-cards.big:has(.card:nth-child(4)) { gap: 0; }
+  #vs-seat .vs-cards.big:has(.card:nth-child(4)) .card + .card { margin-left: -22px; }
+  #vs-seat .vs-cards.big:has(.card:nth-child(6)) .card + .card { margin-left: -34px; }
+  #vs-seat .vs-cards.big .card { box-shadow: -2px 0 5px rgba(0,0,0,.45); border-radius: 6px; }
+  /* once the hand's paid, the table's own result tags name each bet, so mine step aside */
+  .screen.vs-on .uth-spots:has(.mu-sidepill) .vs-lab, .screen.vs-on .uth-spots:has(.dj-pill) .vs-lab { display: none; }
+  .screen.vs-on .dj-play { white-space: nowrap; font-size: 9px; }
+  .screen.vs-on .is-dmd { zoom: .82; }
+  .screen.vs-on .uth-spots .mu-sidepill { zoom: .8; }
+  /* six cards and up (I Luv Suits deals seven): smaller, so the row stays short */
+  #vs-seat .vs-cards.big:has(.card:nth-child(6)) .card { zoom: .62; }
   #vs-seat .vs-c { width: 18px; height: 25px; border-radius: 3px; background: #F6F3EE; color: #16161A; font: 800 9px/1 system-ui; display: flex; flex-direction: column;
     align-items: center; justify-content: center; }
   #vs-seat .vs-c i { font-style: normal; font-size: 10px; }

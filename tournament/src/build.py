@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.02"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.03"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2392,6 +2392,81 @@ _vs_table("Holdem", "holdem", [
     ("    function renderAll() {\n      renderTop(); renderHands();", "    function renderAll() {\n      vsState();\n      renderTop(); renderHands();"),
     ("    function renderSpots() {\n      var betting = phase === \"betting\";\n      var host = $(\"uth-spots\");",
      "    function renderSpots() {\n      vsState();\n      var betting = phase === \"betting\";\n      var host = $(\"uth-spots\");"),    ("    function renderHands() {", "    function renderHands() {\n      vsState();"),
+])
+# ---- vs mode at the other UTH-style poker tables: same deal, same gates, same seat drawing ----
+def _vs_mod(name, pairs):
+    """Like _vs_table, but a pair may carry a third item: how many times its text appears (all replaced)."""
+    global h
+    _k = h.index("  var " + name + " = (function () {"); _e = h.index("\n  })();", _k)
+    _m = h[_k:_e]
+    for _p in pairs:
+        _a, _b = _p[0], _p[1]; _n = _p[2] if len(_p) > 2 else 1
+        assert _m.count(_a) == _n, (name, _a, _m.count(_a))
+        _m = _m.replace(_a, _b)
+    h = h[:_k] + _m + h[_e:]
+def _vs_state(scr, staked, cards, spots):
+    return (_VSD[1] % (scr, scr) + "\n"
+        "    /** What the other seat sees of mine: my cards face down until the result, what's riding, how it came out. */\n"
+        "    function vsState() {\n"
+        "      if (typeof VS === \"undefined\" || !VS.at(\"" + scr + "\")) return;\n"
+        "      var bt = phase === \"betting\";\n"
+        "      var net = phase === \"result\" ? results.reduce(function (s, r) { return s + (r.net || 0); }, 0) : null;\n"
+        "      VS.state({ cards: bt ? [] : " + cards + ", bet: " + staked + ", net: net, phase: folded ? \"fold\" : phase, show: phase === \"result\", spots: " + spots + " });\n"
+        "    }")
+def _vs_gate_dealer(fn, first):
+    return ("    function " + fn + "() {\n" + first,
+            "    function " + fn + "() {\n"
+            "      // the dealer turns over once both seats are in or out\n"
+            "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", " + fn + ")) { phase = \"showdown\"; renderAll(); return; }\n" + first)
+_vs_mod("DjWild", [
+    (_VSD[0], _vs_state("djwild", "atRisk()", "[player]",
+        "{ ante: bt ? ante : anteStake, blind: bt ? ante : blindStake, trips: bt ? trips : tripsStake, bb: bt ? badBeat : badBeatStake, play: playStake }")),
+    ("      if (shoe.length < RESHUFFLE_AT) shoe = buildDjShoe();\n      bankroll -=",
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, buildDjShoe)) { renderAll(); return; }\n"
+     "      if (shoe.length < RESHUFFLE_AT) shoe = buildDjShoe();\n      bankroll -="),
+    ("dealer.push(draw())", "dealer.push(drawHouse())"),
+    _vs_gate_dealer("showdown", "      phase = \"showdown\";"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderHands() {", "    function renderHands() {\n      vsState();"),
+])
+_vs_mod("MiniUth", [
+    (_VSD[0], _vs_state("miniuth", "atRisk()", "(player ? [[player]] : [])",
+        "{ ante: bt ? ante : anteStake, blind: bt ? ante : blindStake, fp: bt ? flushPlus : flushPlusStake, bonus: bt ? bonus : bonusStake, play: playStake }")),
+    ("      // One deck, shuffled fresh every hand.\n      shoe = buildShoe(1);",
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(1); })) { renderAll(); return; }\n"
+     "      // One deck, shuffled fresh every hand.\n      shoe = buildShoe(1);"),
+    ("dealer = draw()", "dealer = drawHouse()"),
+    ("community.push(draw())", "community.push(drawHouse())", 4),
+    _vs_gate_dealer("showdown", "      phase = \"showdown\";"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderCards() {", "    function renderCards() {\n      vsState();"),
+])
+_vs_mod("IluvSuits", [
+    (_VSD[0], _vs_state("iluvsuits", "atRisk()", "[player]",
+        "{ ante: bt ? ante : anteStake, raise: raiseStake, fr: bt ? flushRush : flushRushStake, sr: bt ? superRush : superRushStake }")),
+    ("      // Fourteen cards off a single deck, shuffled fresh every hand.\n      shoe = buildShoe(1);",
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(1); })) { renderAll(); return; }\n"
+     "      // Fourteen cards off a single deck, shuffled fresh every hand.\n      shoe = buildShoe(1);"),
+    ("dealer.push(draw())", "dealer.push(drawHouse())"),
+    _vs_gate_dealer("showdown", "      phase = \"showdown\";"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderCards() {", "    function renderCards() {\n      vsState();"),
+])
+_vs_mod("Shootout", [
+    (_VSD[0], _vs_state("shootout", "atRisk()", "(hands.length ? hands : [playerFour])",
+        "{ poker: bt ? poker : pokerStake * handCount(), bonus: bt ? bonus : bonusStake * handCount(), bb: bt ? badBeat : badBeatStake * handCount() }").replace("folded ? \"fold\" : phase", "phase")),
+    ("      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(SO.DECKS);\n      bankroll -=",
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(SO.DECKS); })) { renderAll(); return; }\n"
+     "      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(SO.DECKS);\n      bankroll -="),
+    ("dealerFour.push(draw())", "dealerFour.push(drawHouse())"),
+    ("board.push(draw())", "board.push(drawHouse())"),
+    ("    function runOut() {\n      phase = \"runout\";",
+     "    function runOut() {\n"
+     "      // the board and the dealer wait until both seats have kept their cards\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", runOut)) { phase = \"runout\"; setMessage(\"Cards kept\"); renderAll(); return; }\n"
+     "      phase = \"runout\";"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderPlayer() {", "    function renderPlayer() {\n      vsState();"),
 ])
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
