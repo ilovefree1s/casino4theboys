@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.03"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.04"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2465,6 +2465,32 @@ _vs_mod("Shootout", [
      "      // the board and the dealer wait until both seats have kept their cards\n"
      "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", runOut)) { phase = \"runout\"; setMessage(\"Cards kept\"); renderAll(); return; }\n"
      "      phase = \"runout\";"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderPlayer() {", "    function renderPlayer() {\n      vsState();"),
+])
+_vs_mod("DoubleDown", [
+    (_VSD[0], _VSD[1] % ("doubledown", "doubledown") + "\n"
+     "    /** What the other seat sees of mine: my hand face up, what's riding, how it came out. */\n"
+     "    function vsState() {\n"
+     "      if (typeof VS === \"undefined\" || !VS.at(\"doubledown\")) return;\n"
+     "      var bt = phase === \"betting\";\n"
+     "      var net = phase === \"result\" ? results.reduce(function (s, r) { return s + (r.net || 0); }, 0) + (pairResult ? pairResult.net : 0) : null;\n"
+     "      var spots = { l: bt ? push22Bet : push22Stake, m: bt ? bet : hand ? hand.stake : 0, r: bt ? pairBet : pairStake };\n"
+     "      VS.state({ cards: bt || !hand ? [] : [hand.cards], bet: spots.l + spots.m + spots.r, net: net, phase: phase, show: true, spots: spots });\n"
+     "    }"),
+    ("      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);\n      bankroll -= bet + push22Bet + pairBet;",
+     "      // at a vs table the deal waits for the other seat's bet, then comes off the shared deck\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(DECKS); })) { renderAll(); return; }\n"
+     "      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);\n      bankroll -= bet + push22Bet + pairBet;"),
+    ("dealer.push(draw())", "dealer.push(drawHouse())", 3),
+    ("    function dealerTurn() {\n      phase = \"dealer\";",
+     "    function dealerTurn() {\n"
+     "      // the dealer waits until both seats have played\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", dealerTurn)) { phase = \"dealer\"; setMessage(\"Standing\"); renderAll(); return; }\n"
+     "      phase = \"dealer\";"),
+    # at a vs table the dealer always plays out, so both phones show the same dealer hand
+    ("        var playOut = push22Stake > 0 || !handDead;",
+     "        var playOut = push22Stake > 0 || !handDead || typeof VS !== \"undefined\" && VS.live(\"doubledown\");"),
     ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
     ("    function renderPlayer() {", "    function renderPlayer() {\n      vsState();"),
 ])

@@ -9,12 +9,14 @@
      their cards (face down at the poker tables until the showdown) and how the hand came out. */
   var VS = (function () {
     // table button -> the screen it opens; the tables vs mode works at so far
-    var TABLES = { "bjm-freebet": "blackjack", "bjm-blazing": "blackjack",
+    var TABLES = { "bjm-freebet": "blackjack", "bjm-blazing": "blackjack", "bjm-doubledown": "doubledown",
                    "pk-uth": "holdem", "pk-headsup": "holdem", "pk-shortdeck": "holdem",
                    "pk-djwild": "djwild", "pk-mini": "miniuth", "pk-suits": "iluvsuits", "pk-shootout": "shootout" };
-    var NAMES = { "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "pk-uth": "Ultimate Texas Hold'em",
+    var NAMES = { "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "bjm-doubledown": "Double Down Madness", "pk-uth": "Ultimate Texas Hold'em",
                   "pk-headsup": "Heads Up Hold'em", "pk-shortdeck": "Short Deck UTH",
                   "pk-djwild": "DJ Wild", "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-shootout": "Shootout" };
+    /** The blackjack screens: their hands sit side by side, face up, instead of over the spots. */
+    var CARDTABLE = { blackjack: 1, doubledown: 1 };
     /** Every screen a vs table opens. */
     var SCREENS = Object.keys(TABLES).map(function (k) { return TABLES[k]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var room = null;            // { room, status, game, money, host, other }
@@ -355,6 +357,19 @@
 
     // ---- on screen: the VS button, the invite sheet, the invite banner, the friend's seat ----
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+    /** The player's photo (the walk-up faces), when there is one. */
+    function face(name) {
+      try {
+        var F = typeof Walkups !== "undefined" && Walkups.faces ? Walkups.faces() : {}, n = String(name || "").toLowerCase();
+        var k = Object.keys(F).filter(function (f) { return f.toLowerCase() === n; })[0];
+        return k ? F[k] : "";
+      } catch (e) { return ""; }
+    }
+    /** Who's in the other seat: their photo, or their name if there's no photo. */
+    function who(name, cls) {
+      var src = face(name);
+      return src ? '<img class="vs-face ' + (cls || "") + '" src="' + src + '" alt="' + esc(name) + '">' : '<span class="vs-nm ' + (cls || "") + '">' + esc(name) + "</span>";
+    }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     var btn = el("button", "vs-btn"); btn.type = "button"; btn.id = "vs-btn";
     btn.addEventListener("click", function () { openSheet(); });
@@ -387,7 +402,8 @@
         btn.classList.toggle("tight", tight);
       }
       btn.classList.toggle("live", !!room);
-      btn.innerHTML = !room ? "VS" : btn.classList.contains("arm") ? (tight ? "X" : "LEAVE?") : tight ? "VS" : (room.status === "invited" ? "…" : "") + esc(room.other);
+      var lab = !room ? "VS" : btn.classList.contains("arm") ? (tight ? "X" : "LEAVE?") : room.status !== "invited" && face(room.other) ? who(room.other, "vsb") : tight ? "VS" : (room.status === "invited" ? "…" : "") + esc(room.other);
+      if (btn._l !== lab) { btn.innerHTML = lab; btn._l = lab; }
       // the table's message line says what we're waiting for
       var w = [waiting(), chalLine()].filter(Boolean).join("\n"), m = document.querySelector(".screen.on [id$=-message]");
       var tag = document.getElementById("vs-wait");
@@ -487,13 +503,16 @@
       shootout: function () {
         return [["so-badbeat", "bb", "BAD BEAT", "b"], ["so-poker", "poker", "BET", "b"], ["so-bonus", "bonus", "BONUS", "b"]];
       },
+      doubledown: function () {
+        return [["dd-pushspot", "l", "PUSH 22", "b", 32], ["dd-betspot", "m", "BET", "b"], ["dd-pairspot", "r", "PAIR SQUARE", "b", 32]];
+      },
       blackjack: function () {
         return [["bj-boyspot", "l", "4 THE BOYS", "b"], ["bj-luxspot", "l", "TRILUX", "b"], ["bj-betspot", "m", "BET", "r"],
                 ["bj-push22spot", "r", "PUSH 22", "b"], ["bj-busterspot", "r", "SUPER BUSTER", "b"]];
       }
     };
     function spotsBox(scr) {
-      var BOX = { blackjack: ".bj-spots, .bj-sidespots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
+      var BOX = { blackjack: ".bj-spots, .bj-sidespots", doubledown: "#dd-spots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
       return document.querySelector("#screen-" + scr + " " + BOX[scr].split(", ").join(", #screen-" + scr + " "));
     }
     function hasChips(el) { var p = el && el.querySelector(".placed"); return !!(p && p.innerHTML && p.style.display !== "none"); }
@@ -524,17 +543,32 @@
       var sym = { s: "♠", h: "♥", d: "♦", c: "♣" }[s] || s;
       return '<span class="vs-c' + (red ? " red" : "") + '">' + r + "<i>" + sym + "</i></span>";
     }
+    /** A long hand (six cards and up) reads best sorted by suit, high to low inside each suit. */
+    var RK = "23456789TJQKA";
+    function bySuit(h) {
+      if (h.length < 6) return h;
+      return h.slice().sort(function (x, y) {
+        var sx = x.slice(-1), sy = y.slice(-1);
+        if (sx !== sy) return sx < sy ? -1 : 1;
+        return RK.indexOf(y.slice(0, -1).replace("10", "T")) - RK.indexOf(x.slice(0, -1).replace("10", "T"));
+      });
+    }
     /** A real card, as the table draws them (poker: a little smaller than mine). */
     function real(code, up) {
       var r = code.slice(0, -1), su = code.slice(-1);
-      return cardEl({ rank: r, suit: su, red: su === "♥" || su === "♦", joker: su === "★" }, up).outerHTML;
+      var e = cardEl({ rank: r, suit: su, red: su === "♥" || su === "♦", joker: su === "★" }, up);
+      // the suit under the rank in the corner too, so it still shows when their cards overlap
+      var tl = e.querySelector(".tl"); if (tl && su !== "★") tl.innerHTML = r + '<span class="vs-s">' + su + "</span>";
+      return e.outerHTML;
     }
     /** Blackjack: their hand beside mine, drawn the way mine is: their name where mine says YOUR HAND. */
     var handEl = el("div"); handEl.id = "vs-hand"; handEl.className = "bj-hands";
     function handDraw(screen, f) {
+      if (screen.id === "screen-doubledown") return ddHandDraw(screen, f);
       var mine = screen.querySelector("#bj-hands");
       if (!mine) { handEl.remove(); return; }
       var par = mine.parentNode; // inside the table, so it takes the table's colours
+      handEl.className = "bj-hands";
       if (handEl.parentNode !== par) par.appendChild(handEl);
       if (getComputedStyle(par).position === "static") par.style.position = "relative";
       var hs = f && f.c && f.c.length && f.c[0].length ? f.c : null, net = f && f.n != null ? f.n : null;
@@ -544,14 +578,14 @@
       var slot = (mine.querySelector(".slot") || {}).className || "slot";
       var html;
       if (!hs || hs.length === 1) {
-        html = '<div class="bj-hand"><div class="bj-hdr-wrap"><span class="bj-who">' + esc(room.other) + '</span><span class="bj-rule"></span>' +
+        html = '<div class="bj-hand"><div class="bj-hdr-wrap">' + (face(room.other) ? '<span class="bj-who">' + who(room.other, "vsh") + "</span>" : '<span class="bj-who">' + esc(room.other) + "</span>") + '<span class="bj-rule"></span>' +
           '<span class="bj-badge" style="display:flex">' + badge + "</span></div>" +
           '<div class="bj-cardbox"><div class="cards"' + (hs ? "" : ' style="margin-top:8px"') + ">" +
           (hs ? hs[0].map(function (c) { return real(c, true); }).join("") : '<div class="' + slot + '"></div>') + "</div></div>" +
           (status ? '<div class="vs-hs">' + status + "</div>" : "") + "</div>";
       } else {
         // split: their name over the lot, a small title on each hand like mine
-        html = '<div class="vs-split-hd"><span class="bj-who">' + esc(room.other) + "</span>" + badge + "</div>" +
+        html = '<div class="vs-split-hd"><span class="bj-who">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + "</span>" + badge + "</div>" +
           hs.map(function (h, i) {
             return '<div class="bj-hand"><div class="bj-hand-title"><span class="nm outline-1">HAND ' + (i + 1) + "</span></div>" +
               '<div class="bj-cardbox"><div class="cards">' + h.map(function (c) { return real(c, true); }).join("") + "</div></div></div>";
@@ -567,6 +601,26 @@
       var need = handEl.offsetHeight;
       if (need > mine.offsetHeight) mine.style.minHeight = need + "px";
     }
+    /** Double Down: one hand, drawn the way the table draws mine, under their name. */
+    function ddHandDraw(screen, f) {
+      var mine = screen.querySelector("#dd-player"), side = mine && mine.previousElementSibling;
+      if (!mine || !side) { handEl.remove(); return; }
+      var par = mine.parentNode;
+      if (handEl.parentNode !== par) par.appendChild(handEl);
+      handEl.className = "vs-ddhand";
+      var hs = f && f.c && f.c.length && f.c[0].length ? f.c[0] : null, net = f && f.n != null ? f.n : null;
+      var badge = net == null ? "" : '<span class="vs-net ' + (net > 0 ? "w" : net < 0 ? "l" : "p") + '">' +
+        (net > 0 ? "+$" + fmt(net) : net < 0 ? "−$" + fmt(-net) : "push") + "</span>";
+      var status = !friend || friend.table !== table ? "not at this table yet" : !hs && !(f && f.b) ? "betting…" : "";
+      handEl.innerHTML = '<div class="dd-side"><span class="who">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + '</span><span class="rule"></span>' +
+        '<span class="vs-ddbadge">' + badge + "</span></div>" +
+        '<div class="dd-mark"><div class="dd-hand">' + (hs ? '<div class="cards">' + hs.map(function (c) { return real(c, true); }).join("") + "</div>"
+          : '<div class="dd-slot"></div>') + "</div></div>" + (status ? '<div class="vs-hs">' + status + "</div>" : "");
+      var pr = par.getBoundingClientRect(), sr2 = side.getBoundingClientRect();
+      handEl.style.left = (sr2.right - pr.left) + "px";
+      handEl.style.top = (sr2.top - pr.top) + "px";
+      handEl.style.width = sr2.width + "px";
+    }
     /** Their half of the table: name and cards on top, then their bets on a copy of my spots. */
     function seatDraw() {
       var scr = screenNow();
@@ -579,13 +633,13 @@
       if (!screen || !box) return;
       if (seatEl.parentNode !== screen) screen.appendChild(seatEl);
       if (getComputedStyle(screen).position === "static") screen.style.position = "relative";
-      var f = friend && friend.table === table ? friend.s : null, poker = scr !== "blackjack", map = SPOTS[scr]();
+      var f = friend && friend.table === table ? friend.s : null, poker = !CARDTABLE[scr], map = SPOTS[scr]();
       if (!poker) { handDraw(screen, f); }
-      var head = '<div class="vs-hd"><span class="vs-nm">' + esc(room.other) + "</span>";
+      var head = '<div class="vs-hd">' + who(room.other);
       if (!friend || friend.table !== table) head += '<span class="vs-st">not at this table yet</span>';
       else {
         if (f && f.c && f.c.length && f.c[0].length)
-          head += f.c.map(function (h) { return '<span class="vs-cards' + (poker ? " big" : "") + '">' + h.map(function (c) { return poker ? real(c, f.v) : mini(c, true); }).join("") + "</span>"; }).join("");
+          head += f.c.map(function (h) { return '<span class="vs-cards' + (poker ? " big" : "") + '">' + bySuit(h).map(function (c) { return poker ? real(c, f.v) : mini(c, true); }).join("") + "</span>"; }).join("");
         if (f && f.n != null) head += '<span class="vs-st"><span class="' + (f.n > 0 ? "w" : f.n < 0 ? "l" : "p") + '">' +
           (f.n > 0 ? "+$" + fmt(f.n) : f.n < 0 ? "−$" + fmt(-f.n) : "push") + "</span></span>";
         else if (!f || !f.b) head += '<span class="vs-st">betting…</span>';
@@ -596,7 +650,7 @@
       var copy = box.cloneNode(true);
       [].forEach.call(copy.querySelectorAll("[id]"), function (e) { e.id = "vsf-" + e.id; });
       copy.removeAttribute("id"); copy.classList.add("vs-copy");
-      [].forEach.call(copy.querySelectorAll(".vs-lab, .mu-sidepill"), function (e) { e.remove(); });
+      [].forEach.call(copy.querySelectorAll(".vs-lab, .mu-sidepill, .dj-pill, .dd-pill"), function (e) { e.remove(); });
       [].forEach.call(copy.querySelectorAll(".dim, .armed"), function (e) { e.classList.remove("dim", "armed"); });
       var a = (f && f.a) || {}, on = null, off = null;
       // the ring colours: lit with chips on it, faint without (taken from my own spots)
@@ -616,7 +670,7 @@
             if (shape && off) shape.style.borderColor = off;
           }
         } else if (pl) {
-          if (v > 0) { pl.innerHTML = chipHtml(v, m[0] === "bj-betspot" ? undefined : 38); pl.style.display = "block"; }
+          if (v > 0) { pl.innerHTML = chipHtml(v, m[4] === undefined ? (/betspot$/.test(m[0]) ? undefined : 38) : m[4]); pl.style.display = "block"; }
           else { pl.innerHTML = ""; pl.style.display = "none"; }
         }
       });

@@ -3,6 +3,11 @@
     color: #FFB3F1; font: 900 12px system-ui, sans-serif; letter-spacing: .14em; box-shadow: 0 0 12px rgba(255,79,216,.35); }
   .vs-btn.live { border-color: #3DFF8A; color: #CFFFE2; background: rgba(0,40,18,.85); box-shadow: 0 0 12px rgba(61,255,138,.4); letter-spacing: .04em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vs-btn.tight { padding: 0 3px; }
+  /* the other player's photo stands in for their name */
+  .vs-face { display: inline-block; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #FF8FE6; box-shadow: 0 0 10px rgba(255,79,216,.45); vertical-align: middle; }
+  .vs-face.vsh { width: 30px; height: 30px; }
+  .vs-face.vsb { width: 28px !important; height: 28px !important; min-width: 28px; max-width: 28px; flex: none; border-color: #3DFF8A; box-shadow: none; opacity: 1 !important; filter: none !important; }
+  .vs-btn:has(.vs-face) { padding: 0 3px; display: inline-flex; align-items: center; justify-content: center; }
   .vs-btn.arm { border-color: #FF5A5A; color: #FFD0D0; background: rgba(60,0,0,.9); }
   #vs-sheet { position: fixed; inset: 0; z-index: 2147481000; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 18px; }
   #vs-sheet .vs-card { width: 100%; max-width: 360px; background: #120916; border: 1.5px solid #FF4FD8; border-radius: 16px; padding: 14px 14px 12px; color: #F4E8F2; font-family: system-ui, sans-serif;
@@ -72,6 +77,33 @@
   #vs-hand .vs-net { font-family: var(--display); font-size: 12px; color: var(--bone); border: 2px solid var(--ink); border-radius: 999px; padding: 0 7px; background: #5A5A2A; }
   #vs-hand .vs-net.w { background: #1F8A4C; } #vs-hand .vs-net.l { background: #8E2B1E; }
   #vs-hand .vs-hs { font-size: 11px; color: #CDB8C9; margin-top: 4px; }
+  /* Double Down: my hand and spots on the left half, theirs on the right. */
+  #screen-doubledown.vs-on .dd-felt > .dd-side:has(#dd-pbadge), #screen-doubledown.vs-on #dd-player, #screen-doubledown.vs-on #dd-results { width: 50%; align-self: flex-start; }
+  #screen-doubledown.vs-on .dd-felt > .dd-side:has(#dd-pbadge) .who, .vs-ddhand .dd-side .who { display: block; font-size: 15px; text-transform: uppercase;
+    padding: 0 40px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #screen-doubledown.vs-on .dd-felt > .dd-side:first-child .who { font-size: 26px; }
+  #screen-doubledown.vs-on #dd-player .card, .vs-ddhand .card { zoom: .78; }
+  #screen-doubledown.vs-on #dd-player .cards, .vs-ddhand .cards { display: flex; align-items: flex-end; gap: 0; }
+  #screen-doubledown.vs-on #dd-player .cards .card + .card, .vs-ddhand .cards .card + .card { margin-left: -26px; }
+  #screen-doubledown.vs-on #dd-player .cards .card:nth-child(2), .vs-ddhand .cards .card:nth-child(2) { margin-bottom: 10px; }
+  #screen-doubledown.vs-on #dd-player .cards .card:nth-child(3), .vs-ddhand .cards .card:nth-child(3) { margin-bottom: 20px; }
+  #screen-doubledown.vs-on #dd-player .cards .card:nth-child(4), .vs-ddhand .cards .card:nth-child(4) { margin-bottom: 30px; }
+  #screen-doubledown.vs-on #dd-player .cards .card:nth-child(n+5), .vs-ddhand .cards .card:nth-child(n+5) { margin-bottom: 38px; }
+  #screen-doubledown.vs-on #dd-player .card, .vs-ddhand .card { box-shadow: -2px 2px 6px rgba(0,0,0,.45); border-radius: 6px; }
+  #screen-doubledown.vs-on #dd-player .dd-slot, .vs-ddhand .dd-slot { zoom: .78; }
+  .vs-ddhand { position: absolute; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .vs-ddhand .dd-side { width: 100%; }
+  .vs-ddhand .vs-ddbadge { position: absolute; right: 6px; top: 0; }
+  .vs-ddhand .vs-net { font-family: var(--display); font-size: 12px; color: var(--bone); border: 2px solid var(--ink); border-radius: 999px; padding: 0 7px; background: #5A5A2A; }
+  .vs-ddhand .vs-net.w { background: #1F8A4C; } .vs-ddhand .vs-net.l { background: #8E2B1E; }
+  .vs-ddhand .vs-hs { font-size: 11px; color: #CDB8C9; }
+  #screen-doubledown.vs-on .dd-spots { width: 50%; align-self: flex-start; margin-right: auto; }
+  #screen-doubledown.vs-on .dd-odds, #screen-doubledown.vs-on .dd-paylist, #screen-doubledown.vs-on .dd-pair > .cap { display: none; }
+  #screen-doubledown.vs-on .dd-push { left: 0; width: 62px; zoom: .85; }
+  #screen-doubledown.vs-on .dd-pair { right: 0; width: 70px; zoom: .85; }
+  #screen-doubledown.vs-on .dd-spots .dd-pill { zoom: .8; }
+  #screen-doubledown.vs-on .dd-push .dd-pill { align-self: flex-start; }
+  #screen-doubledown.vs-on .dd-spots:has(.dd-pill) .vs-lab { display: none; }
   /* The bet's name beside a spot with chips on it. */
   .vs-lab { position: absolute; z-index: 2; pointer-events: none; font-family: var(--display); font-style: normal; font-size: 8.5px; line-height: 1.1;
     letter-spacing: .06em; color: #F4EEF6; text-shadow: 0 1px 2px #000, 0 0 4px #000; width: 46px; }
@@ -93,15 +125,20 @@
   /* five-card hands and up: overlapped a little so they stay in their half */
   #vs-seat .vs-cards.big:has(.card:nth-child(4)) { gap: 0; }
   #vs-seat .vs-cards.big:has(.card:nth-child(4)) .card + .card { margin-left: -22px; }
-  #vs-seat .vs-cards.big:has(.card:nth-child(6)) .card + .card { margin-left: -34px; }
+  #vs-seat .vs-cards.big:has(.card:nth-child(6)) .card + .card { margin-left: -28px; }
   #vs-seat .vs-cards.big .card { box-shadow: -2px 0 5px rgba(0,0,0,.45); border-radius: 6px; }
+  /* their cards carry the suit in the corner under the rank, so an overlapped card still shows it */
+  #vs-seat .card .tl .vs-s, #vs-hand .card .tl .vs-s, .vs-ddhand .card .tl .vs-s { display: block; font-size: .8em; line-height: 1; margin-top: 1px; }
+  /* a long hand (I Luv Suits' seven): name and result on one line, the cards under it */
+  #vs-seat .vs-hd:has(.card:nth-child(6)) { gap: 2px 8px; }
+  #vs-seat .vs-hd:has(.card:nth-child(6)) .vs-cards { order: 3; flex-basis: 100%; justify-content: center; }
   /* once the hand's paid, the table's own result tags name each bet, so mine step aside */
   .screen.vs-on .uth-spots:has(.mu-sidepill) .vs-lab, .screen.vs-on .uth-spots:has(.dj-pill) .vs-lab { display: none; }
   .screen.vs-on .dj-play { white-space: nowrap; font-size: 9px; }
   .screen.vs-on .is-dmd { zoom: .82; }
   .screen.vs-on .uth-spots .mu-sidepill { zoom: .8; }
   /* six cards and up (I Luv Suits deals seven): smaller, so the row stays short */
-  #vs-seat .vs-cards.big:has(.card:nth-child(6)) .card { zoom: .62; }
+  #vs-seat .vs-cards.big:has(.card:nth-child(6)) .card { zoom: .74; }
   #vs-seat .vs-c { width: 18px; height: 25px; border-radius: 3px; background: #F6F3EE; color: #16161A; font: 800 9px/1 system-ui; display: flex; flex-direction: column;
     align-items: center; justify-content: center; }
   #vs-seat .vs-c i { font-style: normal; font-size: 10px; }
