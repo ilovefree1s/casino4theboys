@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "2.98"   # bump with each update: 2.02, 2.03, ...
+VERSION = "2.99"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2323,7 +2323,21 @@ _vs_table("Blackjack", "blackjack", [
      "      if (typeof VS === \"undefined\" || !VS.at(\"blackjack\")) return;\n"
      "      var staked = phase === \"betting\" ? bet + potBet + triluxBet + push22SideBet + superBusterBet : hands.reduce(function (s, h) { return s + h.stake; }, 0) + potStake + triluxStake + push22SideStake + superBusterStake;\n"
      "      var net = phase === \"result\" ? results.reduce(function (s, r) { return s + (r.net || 0); }, 0) : null;\n"
-     "      VS.state({ cards: phase === \"betting\" ? [] : hands.map(function (h) { return h.cards; }), bet: staked, net: net, phase: phase, show: true });\n"
+     "      var bt = phase === \"betting\";\n"
+     "      var main = bt ? bet : hands.reduce(function (s, h) { return s + h.stake; }, 0);\n"
+     "      var spots = variant === \"blazing\" ? { l: bt ? triluxBet : triluxStake, m: main, r: bt ? superBusterBet : superBusterStake }\n"
+     "                                          : { l: bt ? potBet : potStake, m: main, r: bt ? push22SideBet : push22SideStake };\n"
+     "      VS.look(\"blackjack\", vsLook);\n"
+     "      VS.state({ cards: phase === \"betting\" ? [] : hands.map(function (h) { return h.cards; }), bet: staked, net: net, phase: phase, show: true, spots: spots });\n"
+     "    }\n"
+     "    /** The other seat's spots: their side bet, their bet, their other side bet, as chips on rings like mine. */\n"
+     "    function vsLook(a) {\n"
+     "      function ring(v, label, big) {\n"
+     "        return '<span class=\"vs-ring' + (big ? ' big' : '') + (v > 0 ? ' on' : '') + '\">' + (v > 0 ? chipHtml(v, big ? 34 : 26) : '<i>' + label + '</i>') + '</span>';\n"
+     "      }\n"
+     "      return '<div class=\"vs-b\">' +\n"
+     "        ring(a.l, variant === \"blazing\" ? \"TRI<br>LUX\" : '<img src=\"' + BOYS_IMG + '\" alt=\"\">') + ring(a.m, \"BET\", true) +\n"
+     "        ring(a.r, variant === \"blazing\" ? \"SUPER<br>BUSTER\" : \"PUSH<br>22\") + '</div>';\n"
      "    }"),
     ("      if (variant === \"blazing\") push22SideBet = 0; else { triluxBet = 0; superBusterBet = 0; }\n      if (shoe.length < RESHUFFLE_AT) shoe = buildShoe(DECKS);",
      "      // at a vs table the deal waits for the other seat's bet, then comes off the shared deck\n"
@@ -2343,6 +2357,7 @@ _vs_table("Blackjack", "blackjack", [
     ("              dealer.push(draw());", "              dealer.push(drawHouse());"),
     ("    function renderAll() {\n      renderTop(); renderDealer(); renderHands();", "    function renderAll() {\n      vsState();\n      renderTop(); renderDealer(); renderHands();"),
     ("    function renderHands() {", "    function renderHands() {\n      vsState();"),
+    ("    function renderBottom() {", "    function renderBottom() {\n      vsState();"),
 ])
 _vs_table("Holdem", "holdem", [
     (_VSD[0], _VSD[1] % ("holdem", "holdem") + "\n"
@@ -2351,7 +2366,17 @@ _vs_table("Holdem", "holdem", [
      "      if (typeof VS === \"undefined\" || !VS.at(\"holdem\")) return;\n"
      "      var staked = phase === \"betting\" ? ante * 2 + trips + badBeat : anteStake + blindStake + tripsStake + badBeatStake + playStake;\n"
      "      var net = phase === \"result\" ? results.reduce(function (s, r) { return s + (r.net || 0); }, 0) : null;\n"
-     "      VS.state({ cards: phase === \"betting\" ? [] : [player], bet: staked, net: net, phase: folded ? \"fold\" : phase, show: phase === \"result\" });\n"
+     "      var bt = phase === \"betting\";\n"
+     "      var spots = { ante: bt ? ante : anteStake, blind: bt ? ante : blindStake, trips: bt ? trips : tripsStake, bb: bt ? badBeat : badBeatStake, play: playStake };\n"
+     "      VS.look(\"holdem\", vsLook);\n"
+     "      VS.state({ cards: phase === \"betting\" ? [] : [player], bet: staked, net: net, phase: folded ? \"fold\" : phase, show: phase === \"result\", spots: spots });\n"
+     "    }\n"
+     "    /** The other seat's spots, drawn exactly like mine (smaller): the two side bets, Ante = Blind, Play. */\n"
+     "    function vsLook(a) {\n"
+     "      function sp(shape, label, v) { return spotHtml(\"\", shape, label, v || 0, false).replace(' id=\"\"', ''); }\n"
+     "      return '<div class=\"vs-u\"><div class=\"r\">' + sp(\"dia\", HU ? \"POCKET<br>BONUS\" : \"BAD<br>BEAT\", a.bb) + sp(\"dia\", HU ? \"TRIPS<br>PLUS\" : \"TRIPS\", a.trips) + '</div>' +\n"
+     "        '<div class=\"r\">' + sp(\"ring\", \"ANTE\", a.ante) + '<span class=\"uth-eq\">=</span>' + sp(\"ring\", HU ? \"ODDS\" : \"BLIND\", a.blind) + '</div>' +\n"
+     "        '<div class=\"r\">' + sp(\"ring\", \"PLAY\", a.play) + '</div></div>';\n"
      "    }"),
     ("      if (shoe.length < RESHUFFLE_AT) shoe = deckFor();\n      bankroll -= ante * 2 + trips + badBeat;",
      "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, deckFor)) { renderAll(); return; }\n"
@@ -2365,6 +2390,8 @@ _vs_table("Holdem", "holdem", [
      "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", showdown)) { phase = \"showdown\"; renderAll(); return; }\n"
      "      phase = \"showdown\";"),
     ("    function renderAll() {\n      renderTop(); renderHands();", "    function renderAll() {\n      vsState();\n      renderTop(); renderHands();"),
+    ("    function renderSpots() {\n      var betting = phase === \"betting\";\n      var host = $(\"uth-spots\");",
+     "    function renderSpots() {\n      vsState();\n      var betting = phase === \"betting\";\n      var host = $(\"uth-spots\");"),    ("    function renderHands() {", "    function renderHands() {\n      vsState();"),
 ])
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1

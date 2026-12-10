@@ -1,7 +1,7 @@
   /* ---- VS MODE ---- */
-  .vs-btn { position: absolute; z-index: 5; padding: 0 9px; min-width: 38px; border-radius: 10px; border: 1.5px solid #FF4FD8; background: rgba(40,0,34,.85);
+  .vs-btn { position: absolute; z-index: 5; padding: 0 7px; min-width: 30px; border-radius: 10px; border: 1.5px solid #FF4FD8; background: rgba(40,0,34,.85);
     color: #FFB3F1; font: 900 12px system-ui, sans-serif; letter-spacing: .14em; box-shadow: 0 0 12px rgba(255,79,216,.35); }
-  .vs-btn.live { border-color: #3DFF8A; color: #CFFFE2; background: rgba(0,40,18,.85); box-shadow: 0 0 12px rgba(61,255,138,.4); letter-spacing: .04em; text-transform: uppercase; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vs-btn.live { border-color: #3DFF8A; color: #CFFFE2; background: rgba(0,40,18,.85); box-shadow: 0 0 12px rgba(61,255,138,.4); letter-spacing: .04em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vs-btn.arm { border-color: #FF5A5A; color: #FFD0D0; background: rgba(60,0,0,.9); }
   #vs-sheet { position: fixed; inset: 0; z-index: 2147481000; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 18px; }
   #vs-sheet .vs-card { width: 100%; max-width: 360px; background: #120916; border: 1.5px solid #FF4FD8; border-radius: 16px; padding: 14px 14px 12px; color: #F4E8F2; font-family: system-ui, sans-serif;
@@ -31,17 +31,44 @@
   /* the pay tables step aside for the second seat */
   #screen-blackjack.vs-on .bj-paytable, #screen-blackjack.vs-on .bj-push22pays, #screen-blackjack.vs-on .b7-trilux,
   #screen-holdem.vs-on .uth-pays { visibility: hidden; }
-  #vs-seat { position: fixed; z-index: 30; padding: 6px 8px 7px; border-radius: 10px; background: rgba(10,4,14,.78); border: 1.5px solid #FF4FD8;
-    box-shadow: 0 0 14px rgba(255,79,216,.3); color: #F4E8F2; font: 12px/1.25 system-ui, sans-serif; pointer-events: none; }
-  #vs-seat .vs-nm { font-weight: 900; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #FF8FE6; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #vs-seat .vs-cards { display: flex; gap: 2px; margin-bottom: 3px; flex-wrap: wrap; }
-  #vs-seat .vs-c { width: 20px; height: 28px; border-radius: 3px; background: #F6F3EE; color: #16161A; font: 800 10px/1 system-ui; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
-  #vs-seat .vs-c i { font-style: normal; font-size: 11px; }
+  /* Two seats: my spots take the left half of the felt, theirs the right. */
+  #screen-holdem.vs-on #uth-spots { width: 50%; align-self: flex-start; }
+  #screen-holdem.vs-on .uth-pays, #screen-blackjack.vs-on .bj-paytable, #screen-blackjack.vs-on .bj-push22pays,
+  #screen-blackjack.vs-on .b7-trilux { display: none; }
+  #screen-blackjack.vs-on .bj-spots { width: 50%; margin-right: auto; height: 150px; }
+  #screen-blackjack.vs-on .bj-spot-boys { left: 4px; width: 64px; height: 64px; }
+  #screen-blackjack.vs-on .bj-spot-push22 { right: 6px; }
+  #screen-blackjack.vs-on .bj-sidespots.b7 { width: 50%; margin-right: auto; grid-template-columns: 1fr 1fr; grid-template-areas: "a b" "c c"; row-gap: 14px; }
+  #screen-blackjack.vs-on .bj-sidespots.b7 > .b7-lane { width: auto; }
+  #screen-blackjack.vs-on .bj-sidespots.b7 > .b7-lane:first-child { grid-area: a; }
+  #screen-blackjack.vs-on .bj-sidespots.b7 > .bj-betring { grid-area: c; }
+  #screen-blackjack.vs-on .bj-sidespots.b7 > .b7-lane:last-child { grid-area: b; }
+  #screen-blackjack.vs-on .b7-luxspot { width: auto; }
+  /* The bet's name beside a spot with chips on it. */
+  .vs-lab { position: absolute; z-index: 2; pointer-events: none; font-family: var(--display); font-style: normal; font-size: 8.5px; line-height: 1.1;
+    letter-spacing: .06em; color: #F4EEF6; text-shadow: 0 1px 2px #000, 0 0 4px #000; width: 46px; }
+  .vs-lab.l { right: 100%; margin-right: 4px; top: 50%; transform: translateY(-50%); text-align: right; }
+  .vs-lab.r { left: 100%; margin-left: 4px; top: 50%; transform: translateY(-50%); text-align: left; }
+  .vs-lab.b { top: 100%; margin-top: 3px; left: 50%; transform: translateX(-50%); width: 72px; text-align: center; }
+  /* Poker's spots run a touch smaller side by side, so each name has room beside its spot. */
+  #screen-holdem.vs-on .uth-spots .mid { zoom: .82; }
+  #screen-holdem.vs-on .vs-lab { font-size: 10.5px; width: 52px; }
+  /* Their half: a copy of my spots with their chips on it, their name on top. */
+  #vs-seat { position: absolute; z-index: 6; pointer-events: none; }
+  #vs-seat .vs-hd { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 6px; }
+  #vs-seat .vs-nm { font-weight: 900; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #FF8FE6; max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000; }
+  #vs-seat .vs-copy { position: relative; margin: 4px 0 0; }
+  #vs-seat .vs-cards { display: flex; gap: 2px; }
+  #vs-seat .vs-c { width: 18px; height: 25px; border-radius: 3px; background: #F6F3EE; color: #16161A; font: 800 9px/1 system-ui; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; }
+  #vs-seat .vs-c i { font-style: normal; font-size: 10px; }
   #vs-seat .vs-c.red { color: #C2101F; }
   #vs-seat .vs-c.back { background: repeating-linear-gradient(45deg, #7A1030 0 3px, #4A0A1E 3px 6px); border: 1px solid #F6F3EE; }
-  #vs-seat .vs-st { font-size: 11px; color: #CDB8C9; }
+  #vs-seat .vs-st { font-size: 11px; color: #CDB8C9; text-shadow: 0 1px 3px #000; }
   #vs-seat .vs-st .w { color: #3DFF8A; font-weight: 800; } #vs-seat .vs-st .l { color: #FF6B6B; font-weight: 800; } #vs-seat .vs-st .p { color: #E8E0A0; font-weight: 800; }
+    box-shadow: 0 0 14px rgba(255,79,216,.3); color: #F4E8F2; font: 12px/1.25 system-ui, sans-serif; pointer-events: none; }
+    justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
   #vs-sheet .lbl { margin: 10px 0 6px; font: 800 10px system-ui; letter-spacing: .18em; color: #9C8A98; }
   #vs-sheet .opts { display: flex; gap: 6px; }
   #vs-sheet .opts button { flex: 1; height: 34px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.18); background: transparent; color: #CDB8C9; font: 800 12px system-ui; }
@@ -51,3 +78,5 @@
   #vs-sheet .leave.arm { background: rgba(255,60,60,.2); color: #fff; }
   #vs-sheet .sub.dim { color: #8A7886; }
   #vs-wait { white-space: pre-line; }
+  /* the other seat's bets, on spots like mine */
+    font: 800 7px/1.05 system-ui; color: rgba(255,255,255,.55); text-align: center; letter-spacing: .04em; overflow: visible; }

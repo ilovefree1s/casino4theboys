@@ -200,7 +200,7 @@
       if (!at(TABLES[table] || "")) return;
       myPhase = s.phase || "";
       if (myPhase === "result") setTimeout(judge, 300);
-      var slim = { b: s.bet || 0, n: s.net == null ? null : s.net, p: s.phase || "", v: !!s.show, k: chal ? chal.stack : null, r: chal ? chal.played : null,
+      var slim = { b: s.bet || 0, n: s.net == null ? null : s.net, p: s.phase || "", v: !!s.show, k: chal ? chal.stack : null, r: chal ? chal.played : null, a: s.spots || null,
         c: (s.cards || []).map(function (h) { return h.map(function (c) { return c.rank + c.suit; }); }) };
       var j = JSON.stringify(slim);
       if (j === lastSent) return;
@@ -212,6 +212,10 @@
         send({ t: "state", s: p });
       }, 250);
     }
+
+    // each table draws the other seat's spots its own way (the same spots and chips as mine, smaller)
+    var looks = {};
+    function look(scr, fn) { looks[scr] = fn; }
 
     // ---- what comes in ----
     function handle(b) {
@@ -351,6 +355,7 @@
     var btn = el("button", "vs-btn"); btn.type = "button"; btn.id = "vs-btn";
     btn.addEventListener("click", function () { openSheet(); });
     function confirmLeave() { return btn.classList.contains("arm") ? true : (btn.classList.add("arm"), bar(), setTimeout(function () { btn.classList.remove("arm"); bar(); }, 2500), false); }
+    var tight = false;
     function bar() {
       var scr = screenNow(), show = !!TABLES[table] && scr === TABLES[table] || scr === "lobby";
       btn.style.display = show && auth().name ? "" : "none";
@@ -363,10 +368,21 @@
         if (getComputedStyle(bar0).position === "static") bar0.style.position = "relative";
         // pinned to the bar just right of SAVE SEAT: it scrolls with the bar and takes no room from its buttons
         var rr = ref.getBoundingClientRect(), pr = bar0.getBoundingClientRect();
-        btn.style.left = (rr.right - pr.left + 8) + "px"; btn.style.top = (rr.top - pr.top) + "px"; btn.style.height = rr.height + "px";
+        btn.style.top = (rr.top - pr.top) + "px"; btn.style.height = rr.height + "px";
+        // never wider than the gap before the next button in the bar (a long name gets cut off, not laid over it)
+        var nxL = Infinity;
+        [].forEach.call(bar0.children, function (c) {
+          if (c === btn || c === ref || !c.offsetWidth) return;
+          var l = c.getBoundingClientRect().left; if (l >= rr.right - 1 && l < nxL) nxL = l;
+        });
+        // on a narrow phone the gap is small: sit centred in it, and say just "VS" when the name won't fit
+        var gap = nxL < Infinity ? nxL - pr.left - (rr.right - pr.left) : 200, pad = Math.max(3, Math.min(8, (gap - 30) / 2));
+        btn.style.left = (rr.right - pr.left + pad) + "px";
+        btn.style.maxWidth = nxL < Infinity ? Math.max(30, gap - pad * 2) + "px" : "";
+        tight = gap - pad * 2 < 62;
       }
       btn.classList.toggle("live", !!room);
-      btn.innerHTML = !room ? "VS" : btn.classList.contains("arm") ? "LEAVE?" : (room.status === "invited" ? "…" : "") + esc(room.other);
+      btn.innerHTML = !room ? "VS" : btn.classList.contains("arm") ? (tight ? "X" : "LEAVE?") : tight ? "VS" : (room.status === "invited" ? "…" : "") + esc(room.other);
       // the table's message line says what we're waiting for
       var w = [waiting(), chalLine()].filter(Boolean).join("\n"), m = document.querySelector(".screen.on #bj-message, .screen.on #uth-message");
       var tag = document.getElementById("vs-wait");
@@ -443,6 +459,43 @@
         if (s) s.classList.toggle("vs-on", open() && TABLES[table] === scr && room.game === table);
       });
     }
+    /* ---- two seats, side by side: my spots in the left half, theirs (a copy of the same spots) in the right ----
+       Each table's spots, with the bet's name beside every spot that has chips on it. */
+    var SPOTS = {
+      holdem: function () {
+        var hu = table === "pk-headsup";
+        return [["uth-badbeat", "bb", hu ? "POCKET BONUS" : "BAD BEAT", "l"], ["uth-trips", "trips", hu ? "TRIPS PLUS" : "TRIPS", "r"],
+                ["uth-ante", "ante", "ANTE", "l"], ["uth-blind", "blind", hu ? "ODDS" : "BLIND", "r"], ["uth-play", "play", "PLAY", "r"]];
+      },
+      blackjack: function () {
+        return [["bj-boyspot", "l", "4 THE BOYS", "b"], ["bj-luxspot", "l", "TRILUX", "b"], ["bj-betspot", "m", "BET", "r"],
+                ["bj-push22spot", "r", "PUSH 22", "b"], ["bj-busterspot", "r", "SUPER BUSTER", "b"]];
+      }
+    };
+    function spotsBox(scr) {
+      return document.querySelector(scr === "blackjack" ? "#screen-blackjack .bj-spots, #screen-blackjack .bj-sidespots" : "#screen-holdem #uth-spots");
+    }
+    function hasChips(el) { var p = el && el.querySelector(".placed"); return !!(p && p.innerHTML && p.style.display !== "none"); }
+    /** The bet's name beside each spot that has chips on it. */
+    function labels(root, prefix, map) {
+      map.forEach(function (m) {
+        var el = root.querySelector("#" + prefix + m[0]); if (!el) return;
+        var lab = el.querySelector(":scope > .vs-lab");
+        if (hasChips(el)) { if (!lab) { lab = document.createElement("span"); lab.className = "vs-lab " + m[3]; lab.textContent = m[2]; el.appendChild(lab); } }
+        else if (lab) lab.remove();
+      });
+    }
+    var labelling = false;
+    function myLabels() {
+      if (labelling) return;
+      var scr = screenNow(), box = live(scr) ? spotsBox(scr) : null;
+      if (!box) return;
+      labelling = true; try { labels(box, "", SPOTS[scr]()); } finally { labelling = false; }
+    }
+    function live(scr) { return open() && TABLES[table] === scr && room.game === table && screenNow() === scr; }
+    // the table redraws its spots all the time: put the names back the moment it does
+    var mo = window.MutationObserver ? new MutationObserver(function () { myLabels(); }) : null;
+    ["screen-blackjack", "screen-holdem"].forEach(function (id) { var e = document.getElementById(id); if (e && mo) mo.observe(e, { childList: true, subtree: true }); });
     var seatEl = el("div"); seatEl.id = "vs-seat";
     function mini(code, up) {
       if (!up) return '<span class="vs-c back"></span>';
@@ -450,32 +503,65 @@
       var sym = { s: "♠", h: "♥", d: "♦", c: "♣" }[s] || s;
       return '<span class="vs-c' + (red ? " red" : "") + '">' + r + "<i>" + sym + "</i></span>";
     }
-    /** Draw the other seat where the table's pay tables were. */
+    /** Their half of the table: name and cards on top, then their bets on a copy of my spots. */
     function seatDraw() {
-      var scr = screenNow(), live = open() && TABLES[table] === scr && room.game === table;
-      if (!live) { if (seatEl.parentNode) seatEl.remove(); return; }
-      // it sits right where the (hidden) pay table is, so nothing on the felt moves
-      var anchor = document.querySelector(scr === "blackjack" ? "#screen-blackjack .bj-paytable, #screen-blackjack .b7-trilux" : "#screen-holdem .uth-row.uth-sides .uth-pays");
-      if (!anchor) return;
-      var ar = anchor.getBoundingClientRect();
-      if (seatEl.parentNode !== document.body) document.body.appendChild(seatEl);
-      seatEl.style.left = Math.max(4, ar.left) + "px"; seatEl.style.width = Math.max(112, ar.width) + "px";
-      var f = friend && friend.table === table ? friend.s : null;
-      var poker = scr !== "blackjack";
-      var html = '<div class="vs-nm">' + esc(room.other) + "</div>";
-      if (!friend || friend.table !== table) html += '<div class="vs-st">not at this table yet</div>';
-      else if (!f || !f.c || !f.c.length || !f.c[0].length) html += '<div class="vs-st">' + (f && f.b ? "bet $" + fmt(f.b) : "betting…") + "</div>";
+      var scr = screenNow();
+      if (!live(scr)) { if (seatEl.parentNode) seatEl.remove(); return; }
+      var screen = document.getElementById("screen-" + scr), box = spotsBox(scr);
+      if (!screen || !box) return;
+      if (seatEl.parentNode !== screen) screen.appendChild(seatEl);
+      if (getComputedStyle(screen).position === "static") screen.style.position = "relative";
+      var f = friend && friend.table === table ? friend.s : null, poker = scr !== "blackjack", map = SPOTS[scr]();
+      var head = '<div class="vs-hd"><span class="vs-nm">' + esc(room.other) + "</span>";
+      if (!friend || friend.table !== table) head += '<span class="vs-st">not at this table yet</span>';
       else {
-        html += f.c.map(function (h) { return '<div class="vs-cards">' + h.map(function (c) { return mini(c, !poker || f.v); }).join("") + "</div>"; }).join("");
-        html += '<div class="vs-st">bet $' + fmt(f.b || 0) + (f.n != null ? ' <span class="' + (f.n > 0 ? "w" : f.n < 0 ? "l" : "p") + '">' +
-          (f.n > 0 ? "+$" + fmt(f.n) : f.n < 0 ? "−$" + fmt(-f.n) : "push") + "</span>" : "") + "</div>";
+        if (f && f.c && f.c.length && f.c[0].length)
+          head += f.c.map(function (h) { return '<span class="vs-cards">' + h.map(function (c) { return mini(c, !poker || f.v); }).join("") + "</span>"; }).join("");
+        if (f && f.n != null) head += '<span class="vs-st"><span class="' + (f.n > 0 ? "w" : f.n < 0 ? "l" : "p") + '">' +
+          (f.n > 0 ? "+$" + fmt(f.n) : f.n < 0 ? "−$" + fmt(-f.n) : "push") + "</span></span>";
+        else if (!f || !f.b) head += '<span class="vs-st">betting…</span>';
       }
-      seatEl.innerHTML = html;
-      // its bottom lines up with the pay table's, so it grows upward into open felt, never down onto the buttons
-      seatEl.style.top = Math.max(60, ar.bottom - seatEl.offsetHeight) + "px";
+      head += "</div>";
+      // their spots: a copy of mine, with their chips on it
+      var copy = box.cloneNode(true);
+      [].forEach.call(copy.querySelectorAll("[id]"), function (e) { e.id = "vsf-" + e.id; });
+      copy.removeAttribute("id"); copy.classList.add("vs-copy");
+      [].forEach.call(copy.querySelectorAll(".vs-lab, .mu-sidepill"), function (e) { e.remove(); });
+      [].forEach.call(copy.querySelectorAll(".dim, .armed"), function (e) { e.classList.remove("dim", "armed"); });
+      var a = (f && f.a) || {}, on = null, off = null;
+      // the ring colours: lit with chips on it, faint without (taken from my own spots)
+      map.forEach(function (m) { var mine = box.querySelector("#" + m[0] + " .ring, #" + m[0] + " .dia"); if (mine) { if (hasChips(box.querySelector("#" + m[0]))) on = on || mine.style.borderColor; else off = off || mine.style.borderColor; } });
+      map.forEach(function (m) {
+        var e = copy.querySelector("#vsf-" + m[0]); if (!e) return;
+        var v = +a[m[1]] || 0, pl = e.querySelector(".placed"), cap = e.querySelector(".cap"), shape = e.querySelector(".ring, .dia");
+        if (poker) {
+          if (v > 0) {
+            if (cap) cap.remove();
+            if (!pl) { pl = document.createElement("div"); pl.className = "placed"; e.appendChild(pl); }
+            pl.style.display = "block"; pl.innerHTML = chipHtml(v, 38);
+            if (shape && on) shape.style.borderColor = on;
+          } else {
+            if (pl) pl.remove();
+            if (!cap) { cap = document.createElement("span"); cap.className = "cap"; cap.innerHTML = m[2].replace(" ", "<br>"); e.appendChild(cap); }
+            if (shape && off) shape.style.borderColor = off;
+          }
+        } else if (pl) {
+          if (v > 0) { pl.innerHTML = chipHtml(v, m[0] === "bj-betspot" ? undefined : 38); pl.style.display = "block"; }
+          else { pl.innerHTML = ""; pl.style.display = "none"; }
+        }
+      });
+      labels(copy, "vsf-", map);
+      var sr = screen.getBoundingClientRect(), br = box.getBoundingClientRect();
+      seatEl.innerHTML = head;
+      seatEl.appendChild(copy);
+      seatEl.style.left = (br.right - sr.left) + "px";
+      seatEl.style.width = br.width + "px";
+      var hh = seatEl.querySelector(".vs-hd").offsetHeight;
+      seatEl.style.top = (br.top - sr.top + screen.scrollTop - hh - 4) + "px";
+      copy.style.width = br.width + "px"; copy.style.height = br.height + "px";
     }
     setInterval(function () {
-      bar(); classes(); seatDraw();
+      bar(); classes(); seatDraw(); myLabels();
       // sitting at the table together: check in every few seconds so the other seat always knows I'm here
       if (open() && TABLES[table] && screenNow() === TABLES[table] && Date.now() - sentAt > 5000) send({ t: "hi" });
     }, 1000);
@@ -487,7 +573,7 @@
       at: at,
       /** This hand is being dealt from the shared deck (draws go through mine() and house()). */
       live: function (scr) { return roundOn && !!shoe && at(scr); },
-      gate: gate, mine: mine, house: house, state: state,
+      gate: gate, mine: mine, house: house, state: state, look: look,
       /** The other seat's last hand, for the dealer to keep drawing while anyone's still in. */
       friendLive: function () { return !!(friend && friend.s && friend.s.p !== "bust"); },
       on: function () { return !!room; }
