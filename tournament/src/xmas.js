@@ -133,74 +133,170 @@
   })();
 
   var XmasFX = (function () {
-    /* Christmas Week on the home screen: a real snowfall over the whole menu (big near flakes, small far
-       ones, gusts of wind), snow building up along the bottom, and icicles on the
-       tournament box. Never takes a tap, and stops drawing whenever the menu isn't on screen. */
-    var on = false, cv = null, g = null, raf = 0, idle = 0, fl = [], pile = null, W = 0, H = 0, R = 1, last = 0, T0 = 0, cap = null;
-    var SPR = null;
-    function sprite() {
+    /* Christmas Week on the home screen, "fresh powder by moonlight": a cold blue night with the moon
+       behind the boxes, snow falling with depth (far flakes small and sharp, near ones big and soft),
+       real-looking snow resting on top of every box, clear icicles under the tournament box, and a lit
+       drift along the bottom. Never takes a tap; the snowfall stops drawing when the menu is off screen. */
+    var NS = "http://www.w3.org/2000/svg";
+    var on = false, cv = null, g = null, raf = 0, idle = 0, fl = [], W = 0, H = 0, R = 1, last = 0, T0 = 0;
+    var sky = null, moon = null, deck = null, drift = null, defs = null, ro = null, mo = null, laid = "";
+    var SPR = null, BOK = null;
+    function sprites() {
       SPR = document.createElement("canvas"); SPR.width = SPR.height = 32;
       var s = SPR.getContext("2d"), rg = s.createRadialGradient(16, 16, 0, 16, 16, 16);
-      rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.45, "rgba(255,255,255,.9)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+      rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.5, "rgba(255,255,255,.9)"); rg.addColorStop(1, "rgba(255,255,255,0)");
       s.fillStyle = rg; s.fillRect(0, 0, 32, 32);
+      // an out-of-focus flake right in front of the lens
+      BOK = document.createElement("canvas"); BOK.width = BOK.height = 64;
+      s = BOK.getContext("2d"); rg = s.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rg.addColorStop(0, "rgba(255,255,255,.55)"); rg.addColorStop(0.55, "rgba(255,255,255,.4)"); rg.addColorStop(0.8, "rgba(255,255,255,.12)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+      s.fillStyle = rg; s.fillRect(0, 0, 64, 64);
     }
     function flake(top) {
-      var z = Math.random();
+      var near = Math.random() < 0.035, z = Math.random();
+      if (near) return { x: Math.random() * W, y: top ? -40 : Math.random() * H, r: 7 + Math.random() * 14, v: 150 + Math.random() * 80, a: 0.35 + Math.random() * 0.3,
+        ph: Math.random() * 6.3, sw: 20 + Math.random() * 20, z: 1.4, near: true };
       return { x: Math.random() * (W + 160) - 80, y: top ? -10 - Math.random() * 60 : Math.random() * H,
-        r: 1.2 + z * z * 4.2 + Math.random() * 1, v: 35 + z * 110 + Math.random() * 30, a: 0.55 + z * 0.45, ph: Math.random() * 6.3, sw: 6 + Math.random() * 18, z: z };
+        r: 0.6 + z * z * 2.6 + Math.random() * 0.5, v: 25 + z * 90 + Math.random() * 20, a: 0.4 + z * 0.55, ph: Math.random() * 6.3, sw: 6 + Math.random() * 16, z: z };
     }
-    var COL = 4, MAXP = 26;
     function size() {
       W = innerWidth; H = innerHeight; R = Math.min(2, devicePixelRatio || 1);
       cv.width = W * R; cv.height = H * R; g.setTransform(R, 0, 0, R, 0, 0);
-      var n = Math.max(380, Math.min(1100, Math.round(W * H / 520)));
+      var n = Math.max(260, Math.min(700, Math.round(W * H / 800)));
       fl = []; for (var i = 0; i < n; i++) fl.push(flake(false));
-      pile = new Float32Array(Math.ceil(W / COL) + 1);
     }
     function showing() { var m = document.getElementById("screen-menu"); return on && !document.hidden && m && m.offsetParent !== null; }
     function frame(now) {
       raf = 0;
       if (!showing()) { idle = setTimeout(function () { idle = 0; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, 800); return; }
       var t = (now - T0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
-      var wind = 25 + Math.sin(t * 0.5) * 35 + Math.sin(t * 1.9) * 14, nc = pile.length;
+      var wind = 18 + Math.sin(t * 0.45) * 26 + Math.sin(t * 1.7) * 10;
       g.clearRect(0, 0, W, H);
       for (var i = 0; i < fl.length; i++) {
         var f = fl[i];
-        f.y += f.v * dt; f.x += (wind * (0.4 + f.z) + Math.sin(t * 1.2 + f.ph) * f.sw) * dt;
-        var c = Math.max(0, Math.min(nc - 1, Math.round(f.x / COL)));
-        if (f.y >= H - pile[c]) {
-          if (f.x > 0 && f.x < W) pile[c] = Math.min(MAXP * (1 + Math.sin(c * 0.07) * 0.2 + Math.sin(c * 0.19 + 1) * 0.12), pile[c] + f.r * 1.4);
-          fl[i] = flake(true); continue;
-        }
+        f.y += f.v * dt; f.x += (wind * (0.4 + f.z) + Math.sin(t * 1.1 + f.ph) * f.sw) * dt;
+        if (f.y > H + f.r) { fl[i] = flake(true); continue; }
         if (f.x > W + 90) f.x -= W + 180; else if (f.x < -90) f.x += W + 180;
-        g.globalAlpha = f.a; g.drawImage(SPR, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+        g.globalAlpha = f.a;
+        if (f.near) g.drawImage(BOK, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+        else g.drawImage(SPR, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
       }
       g.globalAlpha = 1;
-      for (var j = 1; j < nc - 1; j++) pile[j] = pile[j] * 0.6 + (pile[j - 1] + pile[j + 1]) * 0.2;
-      pile[0] = pile[1]; pile[nc - 1] = pile[nc - 2];
-      var gg = g.createLinearGradient(0, H - MAXP * 1.3, 0, H);
-      gg.addColorStop(0, "rgba(244,249,255,.95)"); gg.addColorStop(1, "rgba(201,219,242,.95)");
-      g.fillStyle = gg; g.beginPath(); g.moveTo(0, H);
-      for (var x = 0; x < nc; x++) g.lineTo(x * COL, H - pile[x]);
-      g.lineTo(W, H); g.closePath(); g.fill();
       raf = requestAnimationFrame(frame);
+    }
+
+    // ---- the settled snow ----
+    function el(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+    function makeDefs() {
+      var s = el("svg", { width: 0, height: 0, "aria-hidden": "true" }); s.style.position = "absolute";
+      s.innerHTML = '<defs>' +
+        // a bumpy surface lit from the upper left, with the odd glint
+        '<filter id="xmSnowLit" x="-10%" y="-40%" width="120%" height="180%">' +
+          '<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="4" result="n"/>' +
+          '<feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="rough"/>' +
+          '<feGaussianBlur in="rough" stdDeviation="1.4" result="b"/>' +
+          '<feDiffuseLighting in="b" surfaceScale="3.2" lighting-color="#ffffff" diffuseConstant="1.05" result="lit"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting>' +
+          '<feComposite in="lit" in2="rough" operator="in" result="litc"/>' +
+          '<feTurbulence type="fractalNoise" baseFrequency="2.6" numOctaves="1" seed="9" result="gl"/>' +
+          '<feColorMatrix in="gl" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 9 -7.6" result="spark"/>' +
+          '<feComposite in="spark" in2="rough" operator="in" result="sp"/>' +
+          '<feBlend in="litc" in2="rough" mode="multiply" result="m"/>' +
+          '<feMerge><feMergeNode in="m"/><feMergeNode in="sp"/></feMerge>' +
+        '</filter>' +
+        '<linearGradient id="xmSnowG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#EAF1FC"/><stop offset="1" stop-color="#AFC2DE"/></linearGradient>' +
+        '<linearGradient id="xmIceG" x1="0" x2="1"><stop offset="0" stop-color="#E9F6FF" stop-opacity=".95"/><stop offset=".35" stop-color="#FFFFFF" stop-opacity=".9"/><stop offset=".6" stop-color="#A9D4F5" stop-opacity=".55"/><stop offset="1" stop-color="#7FB6E6" stop-opacity=".75"/></linearGradient>' +
+        '</defs>';
+      return s;
+    }
+    function rng(seed) { var s = seed % 2147483647 || 7; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+    // snow resting on a box: thick in the middle, slumping round the rounded corners, a soft front lip with lumps hanging over
+    function cap(x0, y0, bw, thick, seed) {
+      var rnd = rng(seed), pad = 6, w = bw + pad * 2, base = thick * 1.35, h = base + 16, rad = 14, N = 60, pts = [], i;
+      var s = el("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, "aria-hidden": "true" });
+      s.style.cssText = "position:absolute;left:" + (x0 - pad) + "px;top:" + (y0 - base) + "px;overflow:visible";
+      for (i = 0; i <= N; i++) {
+        var t = i / N, edge = Math.min(t, 1 - t) * bw;
+        var hgt = thick * (0.55 + 0.45 * Math.sin(t * Math.PI)) * Math.min(1, edge / (rad * 1.6) + 0.15);
+        hgt += Math.sin(t * 23 + seed) * thick * 0.08 + Math.sin(t * 61 + seed * 2) * thick * 0.04;
+        pts.push([pad + t * bw, base - hgt]);
+      }
+      var d = "M" + (pad - 3) + "," + (base + rad * 0.5) + " Q" + (pad - 2) + "," + (base - 2) + " " + pts[0][0] + "," + pts[0][1];
+      for (i = 1; i < pts.length; i++) d += " L" + pts[i][0].toFixed(1) + "," + pts[i][1].toFixed(1);
+      d += " Q" + (w - pad + 2) + "," + (base - 2) + " " + (w - pad + 3) + "," + (base + rad * 0.5);
+      for (i = N; i >= 0; i--) {
+        var tt = i / N, droop = 2.5, ed = Math.min(tt, 1 - tt) * bw;
+        if (rnd() < 0.09) droop += 3 + rnd() * 5;
+        d += " L" + (pad + tt * bw).toFixed(1) + "," + (base + droop + (ed < rad ? (rad - ed) * 0.45 : 0)).toFixed(1);
+      }
+      d += " Z";
+      s.innerHTML = '<path d="' + d + '" fill="rgba(6,14,34,.5)" transform="translate(0,2.5)" style="filter:blur(2px)"/>' +
+        '<path d="' + d + '" fill="url(#xmSnowG)" filter="url(#xmSnowLit)"/>';
+      return s;
+    }
+    // clear ice hanging off a box's bottom edge, a highlight down each, a drop forming on the longest
+    function icicles(x0, y0, bw, n, seed) {
+      var rnd = rng(seed), w = bw - 20, s = el("svg", { width: w, height: 60, viewBox: "0 0 " + w + " 60", "aria-hidden": "true" }), h = "";
+      s.style.cssText = "position:absolute;left:" + (x0 + 10) + "px;top:" + (y0 - 2) + "px;overflow:visible";
+      for (var i = 0; i < n; i++) {
+        var x = 6 + (i + rnd() * 0.6) * (w - 12) / n, len = 6 + Math.pow(rnd(), 2) * 34, b = 2.2 + rnd() * 3.2 + len * 0.05;
+        h += '<path d="M' + (x - b) + ',0 C' + (x - b * 0.8) + ',' + len * 0.35 + ' ' + (x - b * 0.25) + ',' + len * 0.75 + ' ' + x + ',' + len +
+             ' C' + (x + b * 0.2) + ',' + len * 0.75 + ' ' + (x + b * 0.7) + ',' + len * 0.35 + ' ' + (x + b) + ',0 Z" fill="url(#xmIceG)" stroke="rgba(190,225,255,.55)" stroke-width=".5"/>' +
+             '<path d="M' + (x - b * 0.45) + ',1.5 L' + (x - b * 0.12) + ',' + len * 0.7 + '" stroke="rgba(255,255,255,.9)" stroke-width="' + Math.max(0.5, b * 0.22) + '" stroke-linecap="round"/>';
+        if (len > 28) h += '<ellipse cx="' + x + '" cy="' + (len + 2.6) + '" rx="1.4" ry="1.9" fill="rgba(200,232,255,.85)"/>';
+      }
+      h += '<path d="M0,0 H' + w + ' V2.5 Q' + w / 2 + ',4.5 0,2.5 Z" fill="rgba(225,242,255,.85)"/>';
+      s.innerHTML = h; return s;
+    }
+    function makeDrift() {
+      var w = 1200, hg = 50, s = el("svg", { viewBox: "0 0 " + w + " " + (hg + 20), preserveAspectRatio: "none", "aria-hidden": "true" }), d = "M0," + (hg + 20);
+      for (var i = 0; i <= 60; i++) d += " L" + (i / 60 * w).toFixed(1) + "," + (10 + hg * (0.35 + 0.25 * Math.sin(i / 60 * 5.2 + 1) + 0.12 * Math.sin(i / 60 * 13))).toFixed(1);
+      d += " L" + w + "," + (hg + 20) + " Z";
+      s.innerHTML = '<path d="' + d + '" fill="rgba(10,24,60,.55)" transform="translate(0,-3)" style="filter:blur(4px)"/><path d="' + d + '" fill="url(#xmSnowG)" filter="url(#xmSnowLit)"/>';
+      s.setAttribute("class", "xm-drift");
+      return s;
+    }
+    // lay the snow on whatever boxes are showing, where they are now (again whenever one opens, closes or moves)
+    function layout() {
+      if (!on || !deck) return;
+      var col = deck.parentNode, cr = col.getBoundingClientRect();
+      var list = [].slice.call(col.querySelectorAll(".mm-sign, .mm-rail > .mm-lane")).filter(function (e) { return e.offsetParent !== null && e.offsetHeight > 10; });
+      var key = list.map(function (e) { var r = e.getBoundingClientRect(); return Math.round(r.left - cr.left) + "," + Math.round(r.top - cr.top) + "," + Math.round(r.width) + "," + Math.round(r.height); }).join("|");
+      if (key === laid) return; laid = key;
+      deck.textContent = "";
+      var ice = null;
+      list.forEach(function (e, i) {
+        var r = e.getBoundingClientRect(), x = r.left - cr.left, y = r.top - cr.top;
+        var sign = e.classList.contains("mm-sign"), tour = e.classList.contains("tourney");
+        deck.appendChild(cap(x, y, r.width, sign ? 22 : tour ? 20 : 13, 11 + i * 7));
+        if (tour) ice = icicles(x, y + r.height, r.width, 22, 5);
+      });
+      if (ice) deck.appendChild(ice);   // in front of the snow on the box below, so it hangs clear
     }
     function theme(x) {
       x = !!x;
       if (x === on) return;
       on = x;
       document.documentElement.classList.toggle("xm", on);
-      var menu = document.getElementById("screen-menu");
-      if (on && !cv) {
-        sprite();
+      var menu = document.getElementById("screen-menu"), col = menu && menu.querySelector(".mm-col");
+      if (on && !cv && menu && col) {
+        sprites();
+        defs = makeDefs(); menu.appendChild(defs);
+        // the night: a blue sky over the chips, the moon low behind the boxes
+        sky = document.createElement("div"); sky.className = "xm-sky"; sky.setAttribute("aria-hidden", "true");
+        moon = document.createElement("div"); moon.className = "xm-moon"; moon.setAttribute("aria-hidden", "true");
+        menu.insertBefore(sky, col); menu.insertBefore(moon, col);
+        drift = makeDrift(); menu.insertBefore(drift, col);
+        deck = document.createElement("div"); deck.className = "xm-deck"; deck.setAttribute("aria-hidden", "true"); col.appendChild(deck);
         cv = document.createElement("canvas"); cv.className = "xm-snow"; cv.setAttribute("aria-hidden", "true");
-        g = cv.getContext("2d");
-        (menu || document.body).appendChild(cv);
+        g = cv.getContext("2d"); menu.appendChild(cv);
         size();
-        addEventListener("resize", function () { if (cv) size(); });
+        addEventListener("resize", function () { if (cv) size(); laid = ""; layout(); });
+        if (window.ResizeObserver) { ro = new ResizeObserver(function () { layout(); }); ro.observe(col); }
+        if (window.MutationObserver) { mo = new MutationObserver(function () { requestAnimationFrame(layout); }); mo.observe(col, { subtree: true, attributes: true, attributeFilter: ["class", "hidden", "style"], childList: true }); }
       }
+      [cv, sky, moon, drift, deck].forEach(function (e) { if (e) { if (on) e.removeAttribute("hidden"); else e.setAttribute("hidden", ""); } });
+      if (on) { laid = ""; requestAnimationFrame(layout); setTimeout(layout, 600); }
       XmasSign.theme(on);
-      if (cv) cv.hidden = !on;
       if (on && !raf) { T0 = last = performance.now(); raf = requestAnimationFrame(frame); }
       if (!on) { if (raf) cancelAnimationFrame(raf); raf = 0; if (idle) clearTimeout(idle); idle = 0; }
     }
