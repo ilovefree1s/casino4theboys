@@ -380,6 +380,7 @@
         btn.style.left = (rr.right - pr.left + pad) + "px";
         btn.style.maxWidth = nxL < Infinity ? Math.max(30, gap - pad * 2) + "px" : "";
         tight = gap - pad * 2 < 62;
+        btn.classList.toggle("tight", tight);
       }
       btn.classList.toggle("live", !!room);
       btn.innerHTML = !room ? "VS" : btn.classList.contains("arm") ? (tight ? "X" : "LEAVE?") : tight ? "VS" : (room.status === "invited" ? "…" : "") + esc(room.other);
@@ -503,6 +504,11 @@
       var sym = { s: "♠", h: "♥", d: "♦", c: "♣" }[s] || s;
       return '<span class="vs-c' + (red ? " red" : "") + '">' + r + "<i>" + sym + "</i></span>";
     }
+    /** A real card, as the table draws them (poker: a little smaller than mine). */
+    function real(code, up) {
+      var r = code.slice(0, -1), su = code.slice(-1);
+      return cardEl({ rank: r, suit: su, red: su === "♥" || su === "♦" }, up).outerHTML;
+    }
     /** Their half of the table: name and cards on top, then their bets on a copy of my spots. */
     function seatDraw() {
       var scr = screenNow();
@@ -516,7 +522,7 @@
       if (!friend || friend.table !== table) head += '<span class="vs-st">not at this table yet</span>';
       else {
         if (f && f.c && f.c.length && f.c[0].length)
-          head += f.c.map(function (h) { return '<span class="vs-cards">' + h.map(function (c) { return mini(c, !poker || f.v); }).join("") + "</span>"; }).join("");
+          head += f.c.map(function (h) { return '<span class="vs-cards' + (poker ? " big" : "") + '">' + h.map(function (c) { return poker ? real(c, f.v) : mini(c, true); }).join("") + "</span>"; }).join("");
         if (f && f.n != null) head += '<span class="vs-st"><span class="' + (f.n > 0 ? "w" : f.n < 0 ? "l" : "p") + '">' +
           (f.n > 0 ? "+$" + fmt(f.n) : f.n < 0 ? "−$" + fmt(-f.n) : "push") + "</span></span>";
         else if (!f || !f.b) head += '<span class="vs-st">betting…</span>';
