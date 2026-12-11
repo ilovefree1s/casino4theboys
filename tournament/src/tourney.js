@@ -1854,12 +1854,20 @@
           function () { bleedBoard = bleedBoard || []; }).then(function () { bleedAt = Date.now(); bleedAsk = null; if (tab === "day") paintBoard(); });
       }
       if (!bleedBoard) { list.appendChild(empty("Loading…")); return; }
-      list.appendChild(heading("RIGHT NOW · MONEY · BLED OUT"));
+      // today's + or - (the week tab has everyone's total), best day first; their money and what's bled out underneath
+      var hasToday = bleedBoard.some(function (r) { return r.today != null; });
+      list.appendChild(heading(hasToday ? "TODAY · UP OR DOWN · MONEY · BLED OUT" : "RIGHT NOW · MONEY · BLED OUT"));
       if (!bleedBoard.length) { list.appendChild(empty("Nobody's in yet.")); return; }
-      bleedBoard.forEach(function (r, i) {
-        var lk = String(r.name).toLowerCase();
-        var el = row(r.out ? " " : i + 1, r.name, (r.out ? "OUT · " : "") + "BLED OUT $" + fmt(Math.max(0, +r.bled || 0)), "$" + fmt(Math.max(0, +r.cash || 0)), lk === me);
+      var rows = bleedBoard.slice();
+      if (hasToday) rows.sort(function (x, y) { return (x.out ? 1 : 0) - (y.out ? 1 : 0) || (x.played ? 0 : 1) - (y.played ? 0 : 1) || (+y.today || 0) - (+x.today || 0); });
+      rows.forEach(function (r, i) {
+        var lk = String(r.name).toLowerCase(), cash = "$" + fmt(Math.max(0, +r.cash || 0)), bled = "BLED OUT $" + fmt(Math.max(0, +r.bled || 0));
+        var t = +r.today || 0;
+        var el = hasToday
+          ? row(r.out ? " " : i + 1, r.name, (r.out ? "OUT · " : "") + cash + " · " + bled, r.played ? signedS(t) : "—", lk === me)
+          : row(r.out ? " " : i + 1, r.name, (r.out ? "OUT · " : "") + bled, cash, lk === me);
         el.classList.add("bled");
+        if (hasToday && r.played && t) el.classList.add(t > 0 ? "up" : "down");
         list.appendChild(el);
       });
     }
