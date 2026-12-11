@@ -86,10 +86,19 @@
     /** Vs mode is live at this table right now: the room's open, it's set at this table, and I'm sitting at it. */
     function at(scr) { return open() && room.game === table && TABLES[table] === scr && screenNow() === scr; }
     var sentAt = 0;
+    /** My wallet as my own table shows it (the number in the top bar), so the other seat can see it. */
+    function myWallet() {
+      var e = document.querySelector(".screen.on [id$=-bankroll]");
+      return e && e.textContent.trim() ? e.textContent.trim().replace(/^\$/, "") : "";
+    }
+    var friendW = "";
+    /** Their wallet, as their table shows it. */
+    function wal(cls) { return friendW ? '<span class="vs-w' + (cls ? " " + cls : "") + '">$' + esc(friendW) + "</span>" : ""; }
     function send(body) {
       if (!room) return;
       sentAt = Date.now();
       body.table = table;
+      var w = myWallet(); if (w) body.w = w;
       call("c4tb_vs_send", { p_room: room.room, p_body: body }).catch(function () {});
     }
 
@@ -270,6 +279,7 @@
 
     // ---- what comes in ----
     function handle(b) {
+      if (b.w) { var was = friendW; friendW = String(b.w).slice(0, 20); if (was !== friendW) setTimeout(seatDraw, 0); }
       // whatever they send says which table they're sitting at
       if (b.table && b.t !== "bye") { if (!friend) friend = { table: b.table, s: null }; else if (friend.table !== b.table) { friend.table = b.table; friend.s = null; } }
       if (b.t === "game") { follow(b.game); seatDraw(); return; }
@@ -304,7 +314,7 @@
     function closed(why) {
       var fns = [waits.deal, waits.dealer];
       if (chal) endChal("draw");
-      chatReset();
+      chatReset(); friendW = "";
       room = null; friend = null; roundOn = false; shoe = null; waits = {}; pass = {}; myReady = friendReady = myDone = friendDone = false;
       clearTimeout(pollT);
       if (why) toast(why);
@@ -637,14 +647,14 @@
       var slot = (mine.querySelector(".slot") || {}).className || "slot";
       var html;
       if (!hs || hs.length === 1) {
-        html = '<div class="bj-hand"><div class="bj-hdr-wrap">' + (face(room.other) ? '<span class="bj-who">' + who(room.other, "vsh") + "</span>" : '<span class="bj-who">' + esc(room.other) + "</span>") + '<span class="bj-rule"></span>' +
+        html = '<div class="bj-hand"><div class="bj-hdr-wrap">' + (face(room.other) ? '<span class="bj-who">' + who(room.other, "vsh") + wal("bj") + "</span>" : '<span class="bj-who">' + esc(room.other) + wal("bj") + "</span>") + '<span class="bj-rule"></span>' +
           '<span class="bj-badge" style="display:flex">' + badge + "</span></div>" +
           '<div class="bj-cardbox"><div class="cards"' + (hs ? "" : ' style="margin-top:8px"') + ">" +
           (hs ? hs[0].map(function (c) { return real(c, true); }).join("") : '<div class="' + slot + '"></div>') + "</div></div>" +
           (status ? '<div class="vs-hs">' + status + "</div>" : "") + "</div>";
       } else {
         // split: their name over the lot, a small title on each hand like mine
-        html = '<div class="vs-split-hd"><span class="bj-who">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + "</span>" + badge + "</div>" +
+        html = '<div class="vs-split-hd"><span class="bj-who">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + wal("bj") + "</span>" + badge + "</div>" +
           hs.map(function (h, i) {
             return '<div class="bj-hand"><div class="bj-hand-title"><span class="nm outline-1">HAND ' + (i + 1) + "</span></div>" +
               '<div class="bj-cardbox"><div class="cards">' + h.map(function (c) { return real(c, true); }).join("") + "</div></div></div>";
@@ -671,7 +681,7 @@
       var badge = net == null ? "" : '<span class="vs-net ' + (net > 0 ? "w" : net < 0 ? "l" : "p") + '">' +
         (net > 0 ? "+$" + fmt(net) : net < 0 ? "−$" + fmt(-net) : "push") + "</span>";
       var status = !friend || friend.table !== table ? "not at this table yet" : !hs && !(f && f.b) ? "betting…" : "";
-      handEl.innerHTML = '<div class="dd-side"><span class="who">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + '</span><span class="rule"></span>' +
+      handEl.innerHTML = '<div class="dd-side"><span class="who">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + wal("bj") + '</span><span class="rule"></span>' +
         '<span class="vs-ddbadge">' + badge + "</span></div>" +
         '<div class="dd-mark"><div class="dd-hand">' + (hs ? '<div class="cards">' + hs.map(function (c) { return real(c, true); }).join("") + "</div>"
           : '<div class="dd-slot"></div>') + "</div></div>" + (status ? '<div class="vs-hs">' + status + "</div>" : "");
@@ -692,7 +702,7 @@
       var badge = net == null ? "" : '<span class="vs-net ' + (net > 0 ? "w" : net < 0 ? "l" : "p") + '">' +
         (net > 0 ? "+$" + fmt(net) : net < 0 ? "−$" + fmt(-net) : "push") + "</span>";
       var status = !friend || friend.table !== table ? "not at this table yet" : !hs && !(f && f.b) ? "betting…" : "";
-      handEl.innerHTML = '<div class="bo-who"><span class="nm">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + '</span><span class="rule"></span>' + badge + "</div>" +
+      handEl.innerHTML = '<div class="bo-who"><span class="nm">' + (face(room.other) ? who(room.other, "vsh") : esc(room.other)) + wal("bj") + '</span><span class="rule"></span>' + badge + "</div>" +
         '<div class="bo-row you' + (hs && hs.length > 2 ? " many" : "") + '">' + (hs ? hs.map(function (h) {
           return '<div class="bo-hand"><div class="cards">' + h.map(function (c) { return real(c, true); }).join("") + "</div></div>";
         }).join("") : '<div class="bo-hand"><div class="cards"><div class="slot"></div></div></div>') + "</div>" +
@@ -716,7 +726,7 @@
       if (getComputedStyle(screen).position === "static") screen.style.position = "relative";
       var f = friend && friend.table === table ? friend.s : null, poker = !CARDTABLE[scr], map = SPOTS[scr]();
       if (!poker) { handDraw(screen, f); }
-      var head = '<div class="vs-hd">' + who(room.other);
+      var head = '<div class="vs-hd">' + who(room.other) + wal();
       if (!friend || friend.table !== table) head += '<span class="vs-st">not at this table yet</span>';
       else {
         if (f && f.c && f.c.length && f.c[0].length)

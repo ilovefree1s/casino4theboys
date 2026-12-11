@@ -5,6 +5,9 @@
   .vs-btn.tight { padding: 0 3px; }
   /* the other player's photo stands in for their name */
   .vs-face { display: inline-block; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #FF8FE6; box-shadow: 0 0 10px rgba(255,79,216,.45); vertical-align: middle; }
+  /* their wallet, beside their photo */
+  .vs-w { font: 800 12px system-ui, sans-serif; color: #FFD24D; letter-spacing: .02em; text-shadow: 0 1px 3px #000; font-style: normal; white-space: nowrap; }
+  .vs-w.bj { margin-left: 7px; vertical-align: middle; font-size: 12px; }
   .vs-face.vsh { width: 30px; height: 30px; }
   .vs-face.vsb { width: 28px !important; height: 28px !important; min-width: 28px; max-width: 28px; flex: none; border-color: #3DFF8A; box-shadow: none; opacity: 1 !important; filter: none !important; }
   .vs-btn:has(.vs-face) { padding: 0 3px; display: inline-flex; align-items: center; justify-content: center; }
@@ -186,6 +189,7 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; order: 2; }
   #vs-chat .tab .ic { font-size: 14px; line-height: 1; }
   #vs-chat .tab .n { min-width: 16px; height: 16px; border-radius: 8px; background: #FF3B6B; color: #fff; font: 900 10px/16px system-ui; text-align: center; padding: 0 3px; }
+  #vs-chat .tab .n:empty { display: none; }
   #vs-chat .tab.ping { animation: vsPing 1.1s ease-in-out infinite; }
   @keyframes vsPing { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,79,216,.75); transform: scale(1); } 50% { box-shadow: 0 0 0 7px rgba(255,79,216,0); transform: scale(1.08); } }
   #vs-chat .panel { display: none; order: 1; width: min(280px, 78vw); background: rgba(18,8,20,.97); border: 1.5px solid #FF4FD8; border-left: none; border-radius: 0 14px 14px 0;
