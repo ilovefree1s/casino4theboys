@@ -477,7 +477,7 @@
         '<div class="list">' + (online.length ? online.map(function (p) {
           return '<div class="row"><span class="nm">' + esc(p.name) + '</span><span class="at">' + esc(where(p.at)) + '</span><button type="button" data-n="' + esc(p.name) + '">INVITE</button></div>';
         }).join("") : '<div class="none">Nobody else is on right now</div>') + "</div>" +
-        '<div class="foot">Works at Free Bet, Blazing 777, UTH, Heads Up and Short Deck. More tables soon.</div></div>';
+        '<div class="foot">Works at every blackjack and poker table. Free play: practice chips, nothing counts. Real wallets: each of you plays your own campaign wallet.</div></div>';
       s.querySelector(".x").onclick = closeSheet;
       [].forEach.call(s.querySelectorAll("[data-m]"), function (b) { b.onclick = function () { money = b.getAttribute("data-m"); sheet(); }; });
       [].forEach.call(s.querySelectorAll("[data-n]"), function (b) { b.onclick = function () { invite(b.getAttribute("data-n"), money); }; });
