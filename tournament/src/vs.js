@@ -112,7 +112,13 @@
       if (!room) return;
       chatEl.querySelector(".hd .who").innerHTML = (face(room.other) ? who(room.other, "vsh") : "") + '<span class="t">' + esc(room.other) + "</span>";
       var log = chatEl.querySelector(".log");
-      log.innerHTML = chatLog.length ? chatLog.map(function (c) { return '<div class="msg' + (c.me ? " me" : "") + '">' + esc(c.m) + "</div>"; }).join("")
+      var myName = auth().name;
+      // each message carries the sender's photo, like a text thread (once per run of messages from the same person)
+      log.innerHTML = chatLog.length ? chatLog.map(function (c, i) {
+        var nm = c.me ? myName : room.other, src = face(nm), first = i === 0 || chatLog[i - 1].me !== c.me;
+        var pic = first ? (src ? '<img class="av" src="' + src + '" alt="">' : '<span class="av nm">' + esc(String(nm || "?").charAt(0).toUpperCase()) + "</span>") : '<span class="av sp"></span>';
+        return '<div class="row' + (c.me ? " me" : "") + '">' + pic + '<div class="msg' + (c.me ? " me" : "") + '">' + esc(c.m) + "</div></div>";
+      }).join("")
         : '<div class="none">Say hi to ' + esc(room.other) + "</div>";
       log.scrollTop = log.scrollHeight;
     }
