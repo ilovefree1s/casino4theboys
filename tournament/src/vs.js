@@ -27,7 +27,58 @@
       '<div class="log"></div><form class="in"><input type="text" maxlength="140" placeholder="Say something…" autocomplete="off" enterkeyhint="send">' +
       '<button type="submit">SEND</button></form></div>';
     document.body.appendChild(chatEl);
-    chatEl.querySelector(".tab").onclick = function () { chatOpen = !chatOpen; if (chatOpen) unread = 0; chatDraw(); if (chatOpen) chatEl.querySelector("input").focus(); };
+    // hold the tab half a second to pick it up, then drag it to any edge; it remembers where you left it
+    var CPOS = "ftb.vs.chatpos", cpos = { e: "l", p: 0.38 }, dragged = false;
+    try { var sv = JSON.parse(localStorage.getItem(CPOS) || "null"); if (sv && /^[lrtb]$/.test(sv.e)) cpos = sv; } catch (e) {}
+    function frame() { var w = innerWidth, f = Math.min(432, w), x0 = Math.max(0, (w - f) / 2); return { x0: x0, x1: x0 + f, h: innerHeight }; }
+    function chatPlace() {
+      var F = frame(), st = chatEl.style;
+      chatEl.className = chatEl.className.replace(/\bed-[lrtb]\b/g, "").trim() + " ed-" + cpos.e;
+      st.left = st.right = st.top = st.bottom = "";
+      var r = chatEl.getBoundingClientRect();
+      if (cpos.e === "l" || cpos.e === "r") {
+        if (cpos.e === "l") st.left = F.x0 + "px"; else st.left = (F.x1 - r.width) + "px";
+        st.top = Math.max(8, Math.min(F.h - r.height - 8, cpos.p * F.h - 32)) + "px";
+      } else {
+        if (cpos.e === "t") st.top = "0px"; else st.top = (F.h - r.height) + "px";
+        st.left = Math.max(F.x0 + 4, Math.min(F.x1 - r.width - 4, F.x0 + cpos.p * (F.x1 - F.x0) - 32)) + "px";
+      }
+    }
+    (function () {
+      var tab = chatEl.querySelector(".tab"), holdT = 0, x0 = 0, y0 = 0, live = false;
+      tab.addEventListener("pointerdown", function (e) {
+        x0 = e.clientX; y0 = e.clientY; live = false; dragged = false;
+        clearTimeout(holdT);
+        holdT = setTimeout(function () {
+          live = true; chatEl.classList.add("drag");
+          try { tab.setPointerCapture(e.pointerId); } catch (x) {}
+          if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {}
+        }, 500);
+      });
+      tab.addEventListener("pointermove", function (e) {
+        if (!live) { if (Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 10) clearTimeout(holdT); return; }
+        e.preventDefault(); dragged = true;
+        var r = chatEl.getBoundingClientRect();
+        chatEl.style.left = (e.clientX - r.width / 2) + "px"; chatEl.style.top = (e.clientY - r.height / 2) + "px";
+        chatEl.style.right = chatEl.style.bottom = "";
+      });
+      function up(e) {
+        clearTimeout(holdT);
+        if (!live) return;
+        live = false; chatEl.classList.remove("drag");
+        // snap to the nearest edge of the app
+        var F = frame(), x = e.clientX, y = e.clientY;
+        var d = { l: x - F.x0, r: F.x1 - x, t: y, b: F.h - y }, best = "l";
+        Object.keys(d).forEach(function (k) { if (d[k] < d[best]) best = k; });
+        cpos = { e: best, p: best === "l" || best === "r" ? Math.max(0, Math.min(1, y / F.h)) : Math.max(0, Math.min(1, (x - F.x0) / (F.x1 - F.x0))) };
+        try { localStorage.setItem(CPOS, JSON.stringify(cpos)); } catch (x2) {}
+        chatPlace();
+      }
+      tab.addEventListener("pointerup", up); tab.addEventListener("pointercancel", up);
+      tab.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      addEventListener("resize", chatPlace);
+    })();
+    chatEl.querySelector(".tab").onclick = function () { if (dragged) { dragged = false; return; } chatOpen = !chatOpen; if (chatOpen) unread = 0; chatDraw(); if (chatOpen) chatEl.querySelector("input").focus(); };
     chatEl.querySelector(".x").onclick = function () { chatOpen = false; chatDraw(); };
     chatEl.querySelector("form").onsubmit = function (e) {
       e.preventDefault();
@@ -49,14 +100,17 @@
     function chatReset() { chatLog = []; unread = 0; chatOpen = false; chatDraw(); }
     function chatShow() {
       var scr = screenNow(), on = open() && (scr === "lobby" || !!TABLES[table] && scr === TABLES[table]);
+      var was = chatEl.classList.contains("on");
       chatEl.classList.toggle("on", on);
+      if (on && !was) chatPlace();
     }
     function chatDraw() {
       chatEl.classList.toggle("open", chatOpen);
+      setTimeout(chatPlace, 0);
       var n = chatEl.querySelector(".tab .n"); n.textContent = unread ? String(unread) : ""; n.style.display = unread ? "" : "none";
       chatEl.querySelector(".tab").classList.toggle("ping", !!unread);
       if (!room) return;
-      chatEl.querySelector(".hd .who").innerHTML = who(room.other, "vsh") + '<span class="t">' + esc(room.other) + "</span>";
+      chatEl.querySelector(".hd .who").innerHTML = (face(room.other) ? who(room.other, "vsh") : "") + '<span class="t">' + esc(room.other) + "</span>";
       var log = chatEl.querySelector(".log");
       log.innerHTML = chatLog.length ? chatLog.map(function (c) { return '<div class="msg' + (c.me ? " me" : "") + '">' + esc(c.m) + "</div>"; }).join("")
         : '<div class="none">Say hi to ' + esc(room.other) + "</div>";

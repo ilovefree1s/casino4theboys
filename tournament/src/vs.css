@@ -184,6 +184,19 @@
 
   /* ---- vs chat: a pull on the left edge, a panel that slides out over the felt ---- */
   #vs-chat { position: fixed; left: max(0px, calc((100vw - min(432px, 100vw)) / 2)); top: 38%; z-index: 2147480000; display: none; align-items: flex-start; font-family: system-ui, sans-serif; }
+  #vs-chat .tab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #vs-chat.drag .tab { transform: scale(1.15); box-shadow: 0 0 18px rgba(255,79,216,.8); animation: none; }
+  /* on the right edge: the panel against the edge, the tab on its inside */
+  #vs-chat.ed-r { flex-direction: row-reverse; }
+  #vs-chat.ed-r .tab { border-left: 1.5px solid #FF4FD8; border-right: none; border-radius: 10px 0 0 10px; }
+  #vs-chat.ed-r .panel { border-left: 1.5px solid #FF4FD8; border-right: none; border-radius: 14px 0 0 14px; }
+  /* top and bottom: the tab lies flat */
+  #vs-chat.ed-t, #vs-chat.ed-b { flex-direction: column; align-items: center; }
+  #vs-chat.ed-b { flex-direction: column-reverse; }
+  #vs-chat.ed-t .tab, #vs-chat.ed-b .tab { width: 64px; height: 26px; flex-direction: row; border: 1.5px solid #FF4FD8; }
+  #vs-chat.ed-t .tab { border-top: none; border-radius: 0 0 10px 10px; }
+  #vs-chat.ed-b .tab { border-bottom: none; border-radius: 10px 10px 0 0; }
+  #vs-chat.ed-t .panel, #vs-chat.ed-b .panel { border: 1.5px solid #FF4FD8; border-radius: 14px; }
   #vs-chat.on { display: flex; }
   #vs-chat .tab { width: 26px; height: 64px; padding: 0; border: 1.5px solid #FF4FD8; border-left: none; border-radius: 0 10px 10px 0; background: rgba(20,6,22,.92);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; order: 2; }
@@ -195,7 +208,6 @@
   #vs-chat .panel { display: none; order: 1; width: min(280px, 78vw); background: rgba(18,8,20,.97); border: 1.5px solid #FF4FD8; border-left: none; border-radius: 0 14px 14px 0;
     padding: 8px 10px 10px; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
   #vs-chat.open .panel { display: block; }
-  #vs-chat.open .tab { border-radius: 0 10px 10px 0; }
   #vs-chat .hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
   #vs-chat .hd .who { display: flex; align-items: center; gap: 7px; }
   #vs-chat .hd .t { font-weight: 900; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #FF8FE6; }
