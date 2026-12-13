@@ -1750,7 +1750,7 @@
 
       // the first tab is yesterday's day, or last week's final standings until this week has a midnight
       var dayBtn = document.querySelector('#tt-tabs [data-t="day"]'), wkBtn = document.querySelector('#tt-tabs [data-t="week"]');
-      if (dayBtn) dayBtn.textContent = isPoints(b.week) || isBleed(b.week) || isXmas(b.week) ? "TODAY" : b.final ? "LAST WEEK" : "YESTERDAY";
+      if (dayBtn) dayBtn.textContent = isPoints(b.week) || isBleed(b.week) || isXmas(b.week) || isSmall(b.week) ? "TODAY" : b.final ? "LAST WEEK" : "YESTERDAY";
       if (wkBtn) wkBtn.textContent = isPoints(b.week) ? "THIS WEEK" : "THE WEEK";
       champ.classList.toggle("on", tab === "last");
       if (tab === "last") return paintLast(b, list, me);
@@ -1760,6 +1760,9 @@
       if (isPoints(b.week)) return paintPoints(b, list, me);
       if (isBleed(b.week) && tab === "day") return paintBleedToday(b, list, me);
       if (isXmas(b.week) && tab === "day") return paintXmasToday(b, list, me);
+      // Gen Pop: today's + or - and where everyone stands right now, live (not just at midnight)
+      if (isSmall(b.week) && tab === "day") return paintBleedToday(b, list, me, "small");
+      if (isSmall(b.week) && tab === "week") return paintLiveWeek(b, list, me);
       if (b.final) {
         if (tab === "day") {
           // last week's final standings, the way that week was scored (a points week shows its points)
@@ -1848,25 +1851,61 @@
     }
     /* Bleed Week's TODAY tab: everyone's money right now and what they've bled out, fresh from the server. */
     var bleedBoard = null, bleedAt = 0, bleedAsk = null;
-    function paintBleedToday(b, list, me) {
+    /** The one-stack board, live: everyone's money right now (refreshed every 30 seconds). */
+    function liveBoard(b) {
+      if (bleedWeek !== b.week) { bleedBoard = null; bleedWeek = b.week; }
       if (!bleedAsk && (!bleedBoard || Date.now() - bleedAt > 30000)) {
+        bleedAsk = rpc("c4tb_bleed_board", { p_week: b.week }).then(function (j) { bleedBoard = Array.isArray(j) ? j : []; },
+          function () { bleedBoard = bleedBoard || []; }).then(function () { bleedAt = Date.now(); bleedAsk = null; if (tab === "day" || tab === "week") paintBoard(); });
+      }
+      return bleedBoard;
+    }
+    var bleedWeek = null;
+    /** Gen Pop's THE WEEK tab: where everyone is right now. Money less what's still owed on a marker, the way the week is scored. */
+    function paintLiveWeek(b, list, me) {
+      var bb = liveBoard(b);
+      if (!bb) { list.appendChild(empty("Loading…")); return; }
+      list.appendChild(heading("RIGHT NOW · THE WEEK"));
+      var score = function (r) { return (+r.cash || 0) - (+r.owed || 0); };
+      var rows = bb.slice().sort(function (x, y) { return (x.out ? 1 : 0) - (y.out ? 1 : 0) || score(y) - score(x) || String(x.name).localeCompare(String(y.name)); });
+      var rk = 0, listed = {};
+      rows.forEach(function (r) {
+        var lk = String(r.name).toLowerCase(), ow = +r.owed || 0; listed[lk] = 1;
+        var tags = [];
+        if (r.out) tags.push("OUT");
+        if (ow > 0) tags.push("OWES $" + fmt(ow));
+        if (r.played && +r.today) tags.push("TODAY " + signedS(+r.today));
+        list.appendChild(row(r.out ? " " : ++rk, r.name, tags.join(" · "), moneyS(score(r)), lk === me));
+      });
+      // everyone in the tournament who hasn't sat down yet this week
+      (roster || []).forEach(function (p) {
+        var lk = p.name.toLowerCase(); if (listed[lk]) return;
+        var el = row(" ", p.name, "HASN'T PLAYED YET", "", lk === me); el.classList.add("blank"); list.appendChild(el);
+      });
+      if (!rows.length && !(roster || []).length) list.appendChild(empty("Nobody's in yet."));
+    }
+    function paintBleedToday(b, list, me, kind) {
+      var small = kind === "small";
+      if (small) liveBoard(b);
+      else if (!bleedAsk && (!bleedBoard || Date.now() - bleedAt > 30000)) {
         bleedAsk = rpc("c4tb_bleed_board", { p_week: b.week }).then(function (j) { bleedBoard = Array.isArray(j) ? j : []; },
           function () { bleedBoard = bleedBoard || []; }).then(function () { bleedAt = Date.now(); bleedAsk = null; if (tab === "day") paintBoard(); });
       }
       if (!bleedBoard) { list.appendChild(empty("Loading…")); return; }
       // today's + or - (the week tab has everyone's total), best day first; their money and what's bled out underneath
       var hasToday = bleedBoard.some(function (r) { return r.today != null; });
-      list.appendChild(heading(hasToday ? "TODAY · UP OR DOWN · MONEY · BLED OUT" : "RIGHT NOW · MONEY · BLED OUT"));
+      list.appendChild(heading(small ? "TODAY · UP OR DOWN · MONEY" : hasToday ? "TODAY · UP OR DOWN · MONEY · BLED OUT" : "RIGHT NOW · MONEY · BLED OUT"));
       if (!bleedBoard.length) { list.appendChild(empty("Nobody's in yet.")); return; }
       var rows = bleedBoard.slice();
       if (hasToday) rows.sort(function (x, y) { return (x.out ? 1 : 0) - (y.out ? 1 : 0) || (x.played ? 0 : 1) - (y.played ? 0 : 1) || (+y.today || 0) - (+x.today || 0); });
       rows.forEach(function (r, i) {
         var lk = String(r.name).toLowerCase(), cash = "$" + fmt(Math.max(0, +r.cash || 0)), bled = "BLED OUT $" + fmt(Math.max(0, +r.bled || 0));
+        if (small) bled = +r.owed > 0 ? "OWES $" + fmt(+r.owed) : "";
         var t = +r.today || 0;
         var el = hasToday
-          ? row(r.out ? " " : i + 1, r.name, (r.out ? "OUT · " : "") + cash + " · " + bled, r.played ? signedS(t) : "—", lk === me)
+          ? row(r.out ? " " : i + 1, r.name, (r.out ? "OUT · " : "") + cash + (bled ? " · " + bled : ""), r.played ? signedS(t) : "—", lk === me)
           : row(r.out ? " " : i + 1, r.name, (r.out ? "OUT · " : "") + bled, cash, lk === me);
-        el.classList.add("bled");
+        if (!small) el.classList.add("bled");
         if (hasToday && r.played && t) el.classList.add(t > 0 ? "up" : "down");
         list.appendChild(el);
       });
