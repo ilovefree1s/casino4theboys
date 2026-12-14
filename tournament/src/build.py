@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.15"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.16"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -894,6 +894,11 @@ sub("</style>\n\n<!-- ================= MENU ================= -->",
     (here / "vs.css").read_text() + "</style>\n\n<!-- ================= MENU ================= -->")
 sub("  paintMenu();\n  /* ---------- sound",
     (here / "vs.js").read_text() + "  paintMenu();\n  /* ---------- sound")
+# ---- SESSION RESULT (v3.16): leave a table, a little tag says what you won or lost there ----
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    (here / "session.css").read_text() + "</style>\n\n<!-- ================= MENU ================= -->")
+sub("  paintMenu();\n  /* ---------- sound",
+    (here / "session.js").read_text() + "  paintMenu();\n  /* ---------- sound")
 # ---- poker rows: a long name or line shrinks to fit instead of running into PLAY ----
 sub("  paintMenu();\n  /* ---------- sound",
     """  (function () {
