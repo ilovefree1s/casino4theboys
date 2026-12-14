@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.20"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.21"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -1645,7 +1645,7 @@ for pre, spots, keys in [
         '        add: function (k, v) { var s = selectedChip; selectedChip = v; try { place(k); } finally { selectedChip = s; } },\n'
         '        rack: "#%s-rack, #%s-actions", say: setMessage, done: function () { %srenderTop(); renderSpots(); } });'
         % (pre, spots, m, get, st, pre, pre, "chipHist = []; " if pre in ("uth", "dj") else ""))
-sub("  .dt-ghost { position: fixed;", "  .uth-spot, .pg-spot, #dd-spots .spot, #dz-bet, #bj-betspot, #bj-boyspot, #bj-push22spot, #bj-luxspot, #bj-busterspot { touch-action: none; }\n  .uth-spot .placed, .pg-spot .placed, #dd-spots .spot .placed { touch-action: none; cursor: grab; }\n  .dt-ghost { position: fixed;")
+sub("  .dt-ghost { position: fixed;", "  .uth-spot, .pg-spot, #dd-spots .spot, #dz-bet, #bj-betspot, #bj-boyspot, #bj-push22spot, #bj-luxspot, #bj-busterspot, #bj-fortunespot { touch-action: none; }\n  .uth-spot .placed, .pg-spot .placed, #dd-spots .spot .placed { touch-action: none; cursor: grab; }\n  .dt-ghost { position: fixed;")
 # Double Down Madness
 sub('      fill(s, "#dd-pairspot", betting ? pairBet : pairStake, 32);',
     '''      fill(s, "#dd-pairspot", betting ? pairBet : pairStake, 32);
@@ -2765,6 +2765,47 @@ sub("</style>\n\n<!-- ================= MENU ================= -->",
     "  .b7-fpays { background: none; border: none; padding: 0 0 2px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .06em; color: rgba(255,194,77,.85); white-space: nowrap; }\n"
     "  .b7-fpays b { color: #FFC24D; }\n"
     "</style>\n\n<!-- ================= MENU ================= -->")
+# ---- Blazing 777s: Fortune takes the right lane with its pay list; Pair Square moves over the main bet (v3.21) ----
+_vs_mod("Blackjack", [
+    ("""          '<button class="b7-luxring spot b7-fortune' + (phase === "betting" || fortuneStake > 0 ? "" : " dim") + '" id="bj-fortunespot">' +
+          '<span class="bw">FORTUNE</span><div class="placed"></div></button>' +
+          '<button class="b7-fpays" id="bj-fortunepays">FORTUNE · <b>TO 200:1</b></button>' +""",
+     """          '<button class="b7-luxring spot b7-buster b7-pairmid' + (phase === "betting" || superBusterStake > 0 ? "" : " dim") + '" id="bj-busterspot">' +
+          '<span class="bw">PAIR<br>SQUARE</span><div class="placed"></div></button>' +
+          '<button class="b7-fpays pair" id="bj-busterpays">PAIRS · <b>25:1</b></button>' +"""),
+    ("""          '<div class="b7-luxspot"><button class="b7-luxring spot b7-buster' +
+          (phase === "betting" || superBusterArmed() || superBusterStake > 0 ? "" : " dim") +
+          (superBusterArmed() ? " armed" : "") + '" id="bj-busterspot">' +
+          '<span class="bw">PAIR<br>SQUARE</span><div class="placed"></div></button></div>' +
+          '<button class="b7-trilux" id="bj-busterpays">' + superBusterPaysHtml() + "</button>" +""",
+     """          '<div class="b7-luxspot"><button class="b7-luxring spot b7-buster b7-fortune' + (phase === "betting" || fortuneStake > 0 ? "" : " dim") + '" id="bj-fortunespot">' +
+          '<span class="bw">FORTUNE</span><div class="placed"></div></button></div>' +
+          '<button class="b7-trilux" id="bj-fortunepays">' + fortunePaysHtml() + "</button>" +"""),
+    ('      fillPlaced(row, "#bj-fortunespot", phase === "betting" ? fortuneBet : fortuneStake, 32);\n'
+     '      fillPlaced(row, "#bj-busterspot", phase === "betting" ? superBusterBet : superBusterStake, 38);',
+     '      fillPlaced(row, "#bj-fortunespot", phase === "betting" ? fortuneBet : fortuneStake, 38);\n'
+     '      fillPlaced(row, "#bj-busterspot", phase === "betting" ? superBusterBet : superBusterStake, 32);'),
+    ("    function superBusterPaysHtml() {",
+     "    /** Fortune's pay list for its lane: the two 2-to-1 totals share a line. */\n"
+     "    function fortunePaysHtml() {\n"
+     "      return '<span class=\"bj-paylist fortune\"><span class=\"ttl\">FORTUNE</span>' +\n"
+     "        [[\"SUITED 777\", \"200\"], [\"SUITED 678\", \"100\"], [\"7-7-7\", \"50\"], [\"6-7-8\", \"20\"], [\"SUITED 21\", \"10\"], [\"21\", \"3\"], [\"19 · 20\", \"2\"]].map(function (r) {\n"
+     "          return '<span class=\"row\"><span>' + r[0] + '</span><span class=\"dots\"></span>' + '<span class=\"v\">' + r[1] + \"</span></span>\";\n"
+     "        }).join(\"\") + \"</span>\";\n"
+     "    }\n"
+     "    function superBusterPaysHtml() {"),
+])
+sub("  .b7-luxring.b7-fortune { width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; background: rgba(5,3,9,.5); border-color: #FFC24D; box-shadow: 0 0 10px rgba(255,194,77,.35); }\n"
+    "  .b7-fortune .bw { font-family: var(--display); font-size: 8.5px; letter-spacing: .04em; color: #FFC24D; }\n"
+    "  .b7-fortune .placed { width: 32px; height: 32px; }\n"
+    "  .b7-fortune.dim { opacity: .4; }\n",
+    "  .b7-luxring.b7-pairmid { width: 54px; height: 54px; }\n"
+    "  .b7-pairmid .bw { font-size: 8px; }\n"
+    "  .b7-pairmid .placed { width: 32px; height: 32px; }\n"
+    "  .b7-luxring.b7-fortune { border-color: #FFC24D; box-shadow: 0 0 10px rgba(255,194,77,.35); }\n"
+    "  .b7-fortune .bw { color: #FFC24D; }\n"
+    "  .bj-paylist.fortune .ttl, .bj-paylist.fortune .v { color: #FFC24D; }\n"
+    "  .b7-fpays.pair { color: rgba(255,90,90,.9); } .b7-fpays.pair b { color: #FF4040; }\n")
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
