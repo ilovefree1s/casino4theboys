@@ -636,7 +636,7 @@
       },
       blackjack: function () {
         return [["bj-boyspot", "l", "4 THE BOYS", "b"], ["bj-luxspot", "l", "TRILUX", "b"], ["bj-betspot", "m", "BET", "r"],
-                ["bj-push22spot", "r", "PUSH 22", "b"], ["bj-busterspot", "r", "PAIR SQUARE", "b"]];
+                ["bj-push22spot", "r", "PUSH 22", "b"], ["bj-busterspot", "r", "PAIR SQUARE", "b"], ["bj-fortunespot", "f", "FORTUNE", "l"]];
       }
     };
     function spotsBox(scr) {

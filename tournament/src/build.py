@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.19"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.20"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2650,6 +2650,121 @@ _vs_mod("Blackjack", [
     ("    var SUPER_BUSTER_PAYS = [[\"PERFECT PAIR\", \"25\"], [\"ANY PAIR\", \"10\"]];",
      "    var SUPER_BUSTER_PAYS = [[\"PERFECT PAIR\", \"25\"], [\"ANY PAIR\", \"10\"]];\n    var pairPaid = false;"),
 ])
+# ---- Blazing 777s: the Fortune side bet (v3.20). Your first two cards plus the dealer's up card:
+#      suited 7-7-7 200, suited 6-7-8 100, 7-7-7 50, 6-7-8 20, suited 21 10, 21 3, 20 2, 19 2 (to 1).
+#      It sits over the main bet, and like Pair Square it is paid the moment the cards are out. ----
+_vs_mod("Blackjack", [
+    ("    var superBusterBet = 0, superBusterStake = 0, lastSuperBuster = 0, superBusterWin = null;",
+     "    var superBusterBet = 0, superBusterStake = 0, lastSuperBuster = 0, superBusterWin = null;\n"
+     "    var fortuneBet = 0, fortuneStake = 0, lastFortune = 0, fortuneWin = null, fortunePaid = false;"),
+    ("    var pairPaid = false;",
+     "    var pairPaid = false;\n"
+     "    var FORTUNE_PAYS = [[\"SUITED 7-7-7\", \"200\"], [\"SUITED 6-7-8\", \"100\"], [\"7-7-7\", \"50\"], [\"6-7-8\", \"20\"],\n"
+     "                        [\"SUITED 21\", \"10\"], [\"21\", \"3\"], [\"20\", \"2\"], [\"19\", \"2\"]];\n"
+     "    /** Fortune, read off your two cards and the dealer's up card. */\n"
+     "    function fortuneOf(three) {\n"
+     "      if (!three || three.length < 3) return null;\n"
+     "      var r = three.map(function (c) { return c.rank; }).sort().join(\"\"), suited = three.every(function (c) { return c.suit === three[0].suit; });\n"
+     "      if (r === \"777\") return suited ? { label: \"Suited 7-7-7\", pays: 200 } : { label: \"7-7-7\", pays: 50 };\n"
+     "      if (r === \"678\") return suited ? { label: \"Suited 6-7-8\", pays: 100 } : { label: \"6-7-8\", pays: 20 };\n"
+     "      var t = total(three);\n"
+     "      if (t === 21) return suited ? { label: \"Suited 21\", pays: 10 } : { label: \"21\", pays: 3 };\n"
+     "      if (t === 20 || t === 19) return { label: String(t), pays: 2 };\n"
+     "      return null;\n"
+     "    }"),
+    ("      var staked = phase === \"betting\" ? bet + potBet + triluxBet + push22SideBet + superBusterBet : hands.reduce(function (s, h) { return s + h.stake; }, 0) + potStake + triluxStake + push22SideStake + superBusterStake;",
+     "      var staked = phase === \"betting\" ? bet + potBet + triluxBet + push22SideBet + superBusterBet + fortuneBet : hands.reduce(function (s, h) { return s + h.stake; }, 0) + potStake + triluxStake + push22SideStake + superBusterStake + fortuneStake;"),
+    ("r: bt ? superBusterBet : superBusterStake }", "r: bt ? superBusterBet : superBusterStake, f: bt ? fortuneBet : fortuneStake }"),
+    ("      if (phase === \"betting\") return bet + potBet + triluxBet + push22SideBet + superBusterBet;\n"
+     "      var s = potStake + triluxStake + push22SideStake + (pairPaid ? 0 : superBusterStake);",
+     "      if (phase === \"betting\") return bet + potBet + triluxBet + push22SideBet + superBusterBet + fortuneBet;\n"
+     "      var s = potStake + triluxStake + push22SideStake + (pairPaid ? 0 : superBusterStake) + (fortunePaid ? 0 : fortuneStake);"),
+    ("            return \"Pair Square · \" + w.label + \" · PAID +$\" + fmt(superBusterStake * w.pays);\n          }]",
+     "            return \"Pair Square · \" + w.label + \" · PAID +$\" + fmt(superBusterStake * w.pays);\n          }],\n"
+     "          [fortuneWin, fortuneStake, \"#FFC24D\", function (w) {\n"
+     "            return \"Fortune · \" + w.label + \" · PAID +$\" + fmt(fortuneStake * w.pays);\n          }]"),
+    ("        '<button class=\"bj-betring spot\" id=\"bj-betspot\">BET<div class=\"placed\"></div></button>' +",
+     "        '<div class=\"b7-mid\">' +\n"
+     "          '<button class=\"b7-luxring spot b7-fortune' + (phase === \"betting\" || fortuneStake > 0 ? \"\" : \" dim\") + '\" id=\"bj-fortunespot\">' +\n"
+     "          '<span class=\"bw\">FORTUNE</span><div class=\"placed\"></div></button>' +\n"
+     "          '<button class=\"b7-fpays\" id=\"bj-fortunepays\">FORTUNE · <b>TO 200:1</b></button>' +\n"
+     "          '<button class=\"bj-betring spot\" id=\"bj-betspot\">BET<div class=\"placed\"></div></button>' +\n"
+     "        '</div>' +"),
+    ("      on(row, \"#bj-busterspot\", function () { addChip(\"superbuster\"); });",
+     "      on(row, \"#bj-busterspot\", function () { addChip(\"superbuster\"); });\n"
+     "      on(row, \"#bj-fortunespot\", function () { addChip(\"fortune\"); });\n"
+     "      on(row, \"#bj-fortunepays\", showSidePays);\n"
+     "      fillPlaced(row, \"#bj-fortunespot\", phase === \"betting\" ? fortuneBet : fortuneStake, 32);"),
+    ("\"bj-busterspot\": \"superbuster\" };", "\"bj-busterspot\": \"superbuster\", \"bj-fortunespot\": \"fortune\" };"),
+    ("k === \"superbuster\" ? superBusterBet : k === \"push22\"", "k === \"superbuster\" ? superBusterBet : k === \"fortune\" ? fortuneBet : k === \"push22\""),
+    ("else if (k === \"superbuster\") superBusterBet = v;", "else if (k === \"superbuster\") superBusterBet = v; else if (k === \"fortune\") fortuneBet = v;"),
+    ("      var avail = Math.floor(bankroll - bet - potBet - triluxBet - superBusterBet);",
+     "      var avail = Math.floor(bankroll - bet - potBet - triluxBet - superBusterBet - fortuneBet);"),
+    ("      superbuster: \"Pair Square riding\",", "      superbuster: \"Pair Square riding\",\n      fortune: \"Fortune riding\","),
+    ("        : spot === \"superbuster\" ? superBusterBet : spot === \"push22\"", "        : spot === \"superbuster\" ? superBusterBet : spot === \"fortune\" ? fortuneBet : spot === \"push22\""),
+    ("      else if (spot === \"superbuster\") superBusterBet += amount;", "      else if (spot === \"superbuster\") superBusterBet += amount;\n      else if (spot === \"fortune\") fortuneBet += amount;"),
+    ("      else if (last.spot === \"superbuster\") superBusterBet = Math.max(0, superBusterBet - last.v);",
+     "      else if (last.spot === \"superbuster\") superBusterBet = Math.max(0, superBusterBet - last.v);\n"
+     "      else if (last.spot === \"fortune\") fortuneBet = Math.max(0, fortuneBet - last.v);"),
+    ("superBusterBet = 0; chipHist = [];", "superBusterBet = 0; fortuneBet = 0; chipHist = [];"),
+    ("        setMessage(potBet + triluxBet + push22SideBet + superBusterBet > 0", "        setMessage(potBet + triluxBet + push22SideBet + superBusterBet + fortuneBet > 0"),
+    ("      if (variant === \"blazing\") push22SideBet = 0; else { triluxBet = 0; superBusterBet = 0; }",
+     "      if (variant === \"blazing\") push22SideBet = 0; else { triluxBet = 0; superBusterBet = 0; fortuneBet = 0; }"),
+    ("      bankroll -= bet + potBet + triluxBet + push22SideBet + superBusterBet;", "      bankroll -= bet + potBet + triluxBet + push22SideBet + superBusterBet + fortuneBet;"),
+    ("lastSuperBuster = superBusterBet;", "lastSuperBuster = superBusterBet; lastFortune = fortuneBet;"),
+    ("      superBusterStake = superBusterBet; superBusterWin = null; pairPaid = false;",
+     "      superBusterStake = superBusterBet; superBusterWin = null; pairPaid = false;\n"
+     "      fortuneStake = fortuneBet; fortuneWin = null; fortunePaid = false;"),
+    ("      bet = 0; potBet = 0; triluxBet = 0; push22SideBet = 0; superBusterBet = 0;\n      phase = \"dealing\";",
+     "      bet = 0; potBet = 0; triluxBet = 0; push22SideBet = 0; superBusterBet = 0; fortuneBet = 0;\n      phase = \"dealing\";"),
+    ("            if (superBusterWin) { bankroll += superBusterStake * (superBusterWin.pays + 1); syncWallet(); renderTop(); }\n          }",
+     "            if (superBusterWin) { bankroll += superBusterStake * (superBusterWin.pays + 1); syncWallet(); renderTop(); }\n          }\n"
+     "          // and Fortune, off your two cards and the dealer's up card\n"
+     "          fortuneWin = fortuneOf(three);\n"
+     "          if (fortuneStake > 0 && !fortunePaid) {\n"
+     "            fortunePaid = true;\n"
+     "            if (fortuneWin) { bankroll += fortuneStake * (fortuneWin.pays + 1); syncWallet(); renderTop(); }\n"
+     "          }"),
+    ("      bankroll += totalReturn;\n      syncWallet();\n      // The verdict speaks for the hands",
+     "      if (fortuneStake > 0) {\n"
+     "        var fRet = fortuneWin ? fortuneStake * (fortuneWin.pays + 1) : 0;\n"
+     "        if (!fortunePaid) totalReturn += fRet;   // already paid when the cards came out\n"
+     "        results.push({ label: fortuneWin ? \"Fortune · \" + fortuneWin.label : \"Fortune\", net: fRet - fortuneStake });\n"
+     "      }\n"
+     "      bankroll += totalReturn;\n      syncWallet();\n      // The verdict speaks for the hands"),
+    ("        superBusterWin && superBusterStake > 0 ? \"PAIR SQUARE · \"",
+     "        fortuneWin && fortuneStake > 0 && fortuneWin.pays >= 20 ? \"FORTUNE · \" + fortuneWin.label + \" — pays \" + fortuneWin.pays + \" to 1!\" :\n"
+     "        superBusterWin && superBusterStake > 0 ? \"PAIR SQUARE · \""),
+    ("      superBusterBet = 0; superBusterStake = 0; superBusterWin = null;", "      superBusterBet = 0; superBusterStake = 0; superBusterWin = null; fortuneBet = 0; fortuneStake = 0; fortuneWin = null;", 2),
+    ("      var all = lastBet + lastPotBet + lastTrilux + lastPush22Side + lastSuperBuster;", "      var all = lastBet + lastPotBet + lastTrilux + lastPush22Side + lastSuperBuster + lastFortune;"),
+    ("superBusterBet = lastSuperBuster;", "superBusterBet = lastSuperBuster; fortuneBet = lastFortune;"),
+    ("lastPush22Side = 0; lastSuperBuster = 0;", "lastPush22Side = 0; lastSuperBuster = 0; lastFortune = 0;"),
+    ("        [\"Any pair\", \"10 to 1\"]\n      ], \"#FF2A2A\");",
+     "        [\"Any pair\", \"10 to 1\"]\n      ], \"#FF2A2A\");\n"
+     "      rows($(\"pays-fortune\"), [\n"
+     "        [\"Suited 7-7-7\", \"200 to 1\"], [\"Suited 6-7-8\", \"100 to 1\"], [\"7-7-7\", \"50 to 1\"], [\"6-7-8\", \"20 to 1\"],\n"
+     "        [\"Suited 21\", \"10 to 1\"], [\"21\", \"3 to 1\"], [\"20\", \"2 to 1\"], [\"19\", \"2 to 1\"]\n"
+     "      ], \"#FFC24D\");"),
+])
+sub("""        (same rank and suit) pays 25 to 1. Win or lose, it doesn't touch your hand.
+      </div>""", """        (same rank and suit) pays 25 to 1. Win or lose, it doesn't touch your hand.
+      </div>
+      <div style="color:#FFC24D;font-weight:900;font-size:14px;letter-spacing:.12em;margin-top:16px">FORTUNE</div>
+      <div style="margin-top:6px" id="pays-fortune"></div>
+      <div style="margin-top:6px;font-size:10px;color:rgba(245,241,232,.6)">
+        Your two cards plus the dealer's up card. Paid as soon as the cards are out, win or lose your hand.
+      </div>""")
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    "  /* Blazing 777s: Fortune sits over the main bet */\n"
+    "  .b7-mid { display: flex; flex-direction: column; align-items: center; gap: 5px; }\n"
+    "  .b7-luxring.b7-fortune { width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; background: rgba(5,3,9,.5); border-color: #FFC24D; box-shadow: 0 0 10px rgba(255,194,77,.35); }\n"
+    "  .b7-fortune .bw { font-family: var(--display); font-size: 8.5px; letter-spacing: .04em; color: #FFC24D; }\n"
+    "  .b7-fortune .placed { width: 32px; height: 32px; }\n"
+    "  .b7-fortune.dim { opacity: .4; }\n"
+    "  .b7-luxring:has(.placed:not(:empty)) .bw { visibility: hidden; }\n"
+    "  .b7-fpays { background: none; border: none; padding: 0 0 2px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .06em; color: rgba(255,194,77,.85); white-space: nowrap; }\n"
+    "  .b7-fpays b { color: #FFC24D; }\n"
+    "</style>\n\n<!-- ================= MENU ================= -->")
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",

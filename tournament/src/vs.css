@@ -53,6 +53,8 @@
   #screen-blackjack.vs-on .bj-sidespots.b7 > .b7-lane { width: auto; }
   #screen-blackjack.vs-on .bj-sidespots.b7 > .b7-lane:first-child { grid-area: a; }
   #screen-blackjack.vs-on .bj-sidespots.b7 > .bj-betring { grid-area: c; }
+  #screen-blackjack.vs-on .bj-sidespots.b7 > .b7-mid { grid-area: c; }
+  #screen-blackjack.vs-on .b7-fpays { display: none; }
   #screen-blackjack.vs-on .bj-sidespots.b7 > .b7-lane:last-child { grid-area: b; }
   #screen-blackjack.vs-on .b7-luxspot { width: auto; }
   /* Blackjack: my hand on the left half, theirs on the right, cards a little smaller for the room. */
