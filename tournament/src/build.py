@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.18"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.19"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2628,6 +2628,28 @@ sub("""        Dealt a hard 20, stake it and take one card on purpose, up to you
 _o = 'ring(a.r, variant === "blazing" ? "SUPER<br>BUSTER" : "PUSH<br>22")'
 assert h.count(_o) == 1
 h = h.replace(_o, 'ring(a.r, variant === "blazing" ? "PAIR<br>SQUARE" : "PUSH<br>22")')
+# ---- Blazing 777s: Pair Square pays the moment the deal is done, not at the end of the hand (v3.19) ----
+_vs_mod("Blackjack", [
+    ("      superBusterStake = superBusterBet; superBusterWin = null;",
+     "      superBusterStake = superBusterBet; superBusterWin = null; pairPaid = false;"),
+    ("          triluxWin = triluxOf(three);\n          renderExtraPills();",
+     "          triluxWin = triluxOf(three);\n"
+     "          // Pair Square is paid right here, as soon as the cards are out\n"
+     "          if (superBusterStake > 0 && !pairPaid) {\n"
+     "            pairPaid = true;\n"
+     "            if (superBusterWin) { bankroll += superBusterStake * (superBusterWin.pays + 1); syncWallet(); renderTop(); }\n"
+     "          }\n"
+     "          renderExtraPills();"),
+    ("          [triluxWin, triluxStake, \"#FF3FD8\", function (w) {\n            return w.label + \" · \" + w.pays + \":1\";\n          }]",
+     "          [triluxWin, triluxStake, \"#FF3FD8\", function (w) {\n            return w.label + \" · \" + w.pays + \":1\";\n          }],\n"
+     "          [superBusterWin, superBusterStake, \"#FF2A2A\", function (w) {\n            return \"Pair Square · \" + w.label + \" · PAID +$\" + fmt(superBusterStake * w.pays);\n          }]"),
+    ("        var sbRet = superBusterWin ? superBusterStake * (superBusterWin.pays + 1) : 0;\n        totalReturn += sbRet;",
+     "        var sbRet = superBusterWin ? superBusterStake * (superBusterWin.pays + 1) : 0;\n        if (!pairPaid) totalReturn += sbRet;   // already paid when the cards came out"),
+    ("      var s = potStake + triluxStake + push22SideStake + superBusterStake;",
+     "      var s = potStake + triluxStake + push22SideStake + (pairPaid ? 0 : superBusterStake);   // a settled Pair Square isn't riding any more"),
+    ("    var SUPER_BUSTER_PAYS = [[\"PERFECT PAIR\", \"25\"], [\"ANY PAIR\", \"10\"]];",
+     "    var SUPER_BUSTER_PAYS = [[\"PERFECT PAIR\", \"25\"], [\"ANY PAIR\", \"10\"]];\n    var pairPaid = false;"),
+])
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
