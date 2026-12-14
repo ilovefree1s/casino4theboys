@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.21"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.22"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2806,6 +2806,25 @@ sub("  .b7-luxring.b7-fortune { width: 54px; height: 54px; display: flex; align-
     "  .b7-fortune .bw { color: #FFC24D; }\n"
     "  .bj-paylist.fortune .ttl, .bj-paylist.fortune .v { color: #FFC24D; }\n"
     "  .b7-fpays.pair { color: rgba(255,90,90,.9); } .b7-fpays.pair b { color: #FF4040; }\n")
+# ---- Blazing 777s: Pair Square drawn as Double Down draws it (two overlapping squares), pays listed under it (v3.22) ----
+_vs_mod("Blackjack", [
+    ("""          '<button class="b7-luxring spot b7-buster b7-pairmid' + (phase === "betting" || superBusterStake > 0 ? "" : " dim") + '" id="bj-busterspot">' +
+          '<span class="bw">PAIR<br>SQUARE</span><div class="placed"></div></button>' +
+          '<button class="b7-fpays pair" id="bj-busterpays">PAIRS · <b>25:1</b></button>' +""",
+     """          '<button class="b7-pairsq spot' + (phase === "betting" || superBusterStake > 0 ? "" : " dim") + '" id="bj-busterspot">' +
+          '<span class="sq back"></span><span class="sq front"></span><div class="placed"></div></button>' +
+          '<button class="b7-fpays pair" id="bj-busterpays"><span class="t">PAIR SQUARE</span><span>PAIR <b>10</b></span><span>PERFECT PAIR <b>25</b></span></button>' +"""),
+])
+sub("  .b7-fpays.pair { color: rgba(255,90,90,.9); } .b7-fpays.pair b { color: #FF4040; }\n",
+    "  .b7-fpays.pair { color: rgba(245,241,232,.75); display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.25; }\n"
+    "  .b7-fpays.pair .t { color: #FF2A2A; font-weight: 900; letter-spacing: .1em; }\n"
+    "  .b7-fpays.pair b { color: #FF4040; }\n"
+    "  .b7-pairsq { width: 58px; height: 58px; position: relative; padding: 0; background: none; border: 0; }\n"
+    "  .b7-pairsq .sq { position: absolute; width: 38px; height: 38px; border-radius: 4px; border: 2px solid rgba(255,42,42,.45); }\n"
+    "  .b7-pairsq .sq.back { top: 0; left: 0; }\n"
+    "  .b7-pairsq .sq.front { bottom: 0; right: 0; background: rgba(5,3,9,.8); border-color: #FF2A2A; box-shadow: 0 0 12px rgba(255,42,42,.45); }\n"
+    "  .b7-pairsq .placed { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 32px; height: 32px; }\n"
+    "  .b7-pairsq.dim { opacity: .4; }\n")
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
