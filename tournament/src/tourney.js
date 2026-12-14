@@ -1361,8 +1361,8 @@
           "<li><b>Play any game you want,</b> and make your money however you like.</li>" +
           "<li><b>Under $5,000: bets are $5 to $250,</b> and side bets up to $25. $5 chips are on the rack.</li>" +
           "<li><b>$5,000 and up: you're on the Basement floor,</b> $25 to $500. Drop back under $5,000 and you're back to the $250 cap.</li>" +
-          "<li><b>One marker for the week: $500,</b> paid back at $550. Whatever's still owed at the end comes off your score.</li>" +
-          "<li><b>Go broke after your marker and you're out.</b> You can rebuy $1,000 and keep playing for fun, but you can't win.</li>" +
+          "<li><b>$500 markers, as many as you need,</b> paid back at $550. Pay one back before you take the next. Whatever's still owed at the end comes off your score.</li>" +
+          "<li><b>Go broke while you still owe on a marker and you're out.</b> You can rebuy $1,000 and keep playing for fun, but you can't win.</li>" +
           "<li><b>No hot games.</b> Most money at midnight Saturday wins.</li>";
       } else if (ol && b && isPoints(b.week)) {
         $("tt-rules-sub").textContent = "SUNDAY 12:00 AM – SATURDAY 11:59 PM · EASTERN · PLAYED FOR POINTS";
@@ -1717,7 +1717,7 @@
         $("tt-you-today").textContent = signedS(y.today);
         $("tt-you-today").className = y.today > 0 ? "up" : y.today < 0 ? "down" : "";
         // only what you'd want to know: what you owe, and if you're out
-        $("tt-you-tags").textContent = [y.owed ? "OWES " + amt(y.owed) + " · " + Math.ceil(y.owed / (b.marker_owed || 7500)) + "/" + b.max_markers + (b.max_markers === 1 ? " MARKER" : " MARKERS") : "",
+        $("tt-you-tags").textContent = [y.owed ? "OWES " + amt(y.owed) + (isSmall(b.week) ? "" : " · " + Math.ceil(y.owed / (b.marker_owed || 7500)) + "/" + b.max_markers + (b.max_markers === 1 ? " MARKER" : " MARKERS")) : "",
           y.out ? (b.daily ? "OUT FOR TODAY" : "OUT FOR THE WEEK") : ""].filter(Boolean).join(" · ");
       }
 

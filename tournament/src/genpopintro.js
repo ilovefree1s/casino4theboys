@@ -14,10 +14,10 @@
           body: "<b>Under $5,000, bets are $5 to $250,</b> and side bets up to $25. There are $5 chips on the rack." },
         { head: "$5,000 AND UP", art: '<div class="gp-row"><span>$25</span><span>–</span><span>$500</span></div>',
           body: "<b>You move to the Basement floor,</b> $25 to $500. Drop back under $5,000 and you're back to the $250 cap." },
-        { head: "ONE MARKER", art: '<div class="gp-tick"><i>MARKER</i><b>$500</b><i>PAY BACK $550</i></div>',
-          body: "<b>One marker for the week: $500,</b> paid back at $550. Whatever's still owed at the end comes off your score." },
+        { head: "MARKERS", art: '<div class="gp-tick"><i>MARKER</i><b>$500</b><i>PAY BACK $550</i></div>',
+          body: "<b>$500 markers, as many as you need,</b> paid back at $550. Pay one back before you take the next. Whatever's still owed at the end comes off your score." },
         { head: "BROKE IS OUT", art: '<div class="gp-big">$0</div>',
-          body: "<b>Go broke after your marker and you're out.</b> You can rebuy $1,000 and play for fun, but you can't win. No hot games. <b>Most money at midnight Saturday wins.</b>" }
+          body: "<b>Go broke while you still owe on a marker and you're out.</b> You can rebuy $1,000 and play for fun, but you can't win. No hot games. <b>Most money at midnight Saturday wins.</b>" }
       ];
     }
     function play(done) {

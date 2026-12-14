@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.14"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.15"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -736,7 +736,8 @@ sub("      this.setDebt(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST));
     "      this.setDebt(Math.round(this.getDebt() + MARKER_AMOUNT * (1 + MARKER_INTEREST)));\n      if (TT.on) TT.signMarker();")
 sub("      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n",
     "      if (TT.on && (TT.closed || TT.isOut() || TT.points)) return false;\n"
-    "      if (TT.on && (TT.small || TT.rb) && TT.markers() >= TT.max()) return false;      // Gen Pop: one marker a week; Bleed: its rebuys\n"
+    "      if (TT.on && TT.rb && TT.markers() >= TT.max()) return false;                     // Bleed: its rebuys\n"
+    "      if (TT.on && TT.small && this.getDebt() > 0) return false;                         // Gen Pop: as many markers as you like, one at a time\n"
     "      if (TT.on && TT.xmas) return false;                                                  // Christmas: no markers, no rebuys\n"
     "      if (TT.on && TT.rb && this.getBankroll() >= 5) return false;                       // Bleed: a rebuy is only for the broke\n")
 sub("  var FREE_LIMITS = {", "  var SMALL_LIMITS = { min: 5, max: 250, sideMax: 25, badBeatMax: 5, enforced: true };\n  var FREE_LIMITS = {")
@@ -778,7 +779,7 @@ sub("""        if (TT.on && TT.points) {
           var first = !TT.fun, sc = (TT.frame() && TT.frame().start_cash) || 1000;
           if (first) TT.knockOut();
           $("ov-gameover-sub").textContent = first
-            ? (TT.rb && TT.max() ? "Broke, and all " + TT.max() + " rebuys are used." : TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
+            ? (TT.rb && TT.max() ? "Broke, and all " + TT.max() + " rebuys are used." : TT.small ? "Broke, and you still owe on your marker." : TT.max() ? "Broke, and your marker's used." : "Broke.") + " Your week is over: final score " + TT.money(b - owed) + "."
             : "Broke again. This is just for fun, so here's another $" + fmt(sc) + ".";
           $("ov-loan").textContent = "REBUY $" + fmt(sc) + " · JUST FOR FUN";
           $("ov-loan-terms").textContent = "keep playing any game · it won't count and you can't win";
@@ -806,7 +807,7 @@ sub("""          $("ov-loan").textContent = credit
             ? (TT.small ? "SIGN YOUR $" + fmt(MARKER_AMOUNT) + " MARKER" : "SIGN MARKER · " + (unpaid + 1) + " OF " + max + " UNPAID")
             : "SEE THE BOARD";""")
 sub("""            ? "$" + fmt(MARKER_AMOUNT * (1 + MARKER_INTEREST)) + " to clear · go broke holding " + max + " unpaid and you're out"
-            : "final score " + TT.money(b - owed);""", """            ? (TT.small ? "$" + fmt(Math.round(MARKER_AMOUNT * (1 + MARKER_INTEREST))) + " to pay back · your only one this week"
+            : "final score " + TT.money(b - owed);""", """            ? (TT.small ? "$" + fmt(Math.round(MARKER_AMOUNT * (1 + MARKER_INTEREST))) + " to pay back · pay it back before the next one"
                         : "$" + fmt(MARKER_AMOUNT * (1 + MARKER_INTEREST)) + " to clear · go broke holding " + max + " unpaid and you're out")
             : "final score " + TT.money(b - owed);""")
 # the felt's marker buttons say what this week's marker lends
@@ -814,7 +815,7 @@ h = h.replace('"MARKER +5,000"', '"MARKER +" + fmt(MARKER_AMOUNT)')
 # the lobby's money line: playing for fun says so
 sub("""      host.querySelector(".g").textContent = (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") +
         "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""", """      host.querySelector(".g").textContent = TT.fun ? "OUT · JUST FOR FUN" : TT.bleed ? TT.bleedLine() : TT.small
-        ? (owed > 0 ? "OWES $" + fmt(owed) : TT.markers() ? "MARKER PAID" : "ONE $500 MARKER") + " · GEN POP"
+        ? (owed > 0 ? "OWES $" + fmt(owed) : "$500 MARKER READY") + " · GEN POP"
         : (owed > 0 ? "OWES $" + fmt(owed) + " · " : "") + "UNPAID MARKERS " + TT.unpaid() + "/" + TT.max();""")
 
 # ---- SHORT DECK UTH: the poker tile and its hooks (the engine and the table's deck go in at the end) ----
@@ -2634,7 +2635,20 @@ h = h.replace(_o, """      var r = this.getRoom();
 _o = """        if (TT.on) {
           var unpaid = TT.unpaid(), max = TT.max();"""
 assert h.count(_o) == 1
-h = h.replace(_o, """        if (TT.on && TT.rb && credit) {
+h = h.replace(_o, """        if (TT.on && TT.small && credit) {
+          // Gen Pop: as many markers as you need, one at a time (this one's open because the last is paid back)
+          $("ov-gameover-sub").textContent = "Broke. Sign a marker and keep going.";
+          $("ov-loan").textContent = "SIGN MARKER · $" + fmt(MARKER_AMOUNT);
+          $("ov-loan-terms").textContent = "pay back $" + fmt(MARKER_AMOUNT * (1 + MARKER_INTEREST)) + " · pay it back before the next one · go broke owing it and you're out";
+          $("ov-gameover").classList.add("on");
+          $("ov-loan").onclick = function () {
+            self.takeMarker();
+            $("ov-gameover").classList.remove("on");
+            if (onDone) onDone();
+          };
+          return true;
+        }
+        if (TT.on && TT.rb && credit) {
           var left = TT.max() - TT.markers();
           $("ov-gameover-sub").textContent = "Broke. You have " + left + " of " + TT.max() + " rebuys left this week.";
           $("ov-loan").textContent = "REBUY · FRESH $" + fmt(MARKER_AMOUNT);
