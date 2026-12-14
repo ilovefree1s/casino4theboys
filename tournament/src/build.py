@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.17"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.18"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -934,19 +934,6 @@ sub("  paintMenu();\n  /* ---------- sound",
     (here / "bleedweek.js").read_text().replace("/*HEARTBEAT*/", __import__("base64").b64encode((here / "sfx" / "heartbeat.mp3").read_bytes()).decode())
     + "  paintMenu();\n  /* ---------- sound")
 
-# ---- Super Buster: when the side bet wins, the main hand pushes instead of busting ----
-sub("""        else if (dealerBj) { returned = 0; lost = true; }
-        else if (isBust(h.cards)) { returned = 0; lost = true; }
-        else if (push22) returned = h.stake;""",
-"""        else if (dealerBj) { returned = 0; lost = true; }
-        else if (superBusterWin && superBusterStake > 0) returned = h.stake;   // a winning Super Buster saves the hand
-        else if (isBust(h.cards)) { returned = 0; lost = true; }
-        else if (push22) returned = h.stake;""")
-
-sub("""        Anything but an ace or a ten busts the hand and loses the bet.
-      </div>""", """        Anything but an ace or a ten busts the hand and loses the bet.
-        Win it and your main bet pushes.
-      </div>""")
 
 # ---- Mines: after a mine, the same bet stays on the spot for another go, as it does after a cash-out ----
 sub("""        msgText = "BOOM — the house takes " + fmt(stake);
@@ -2600,6 +2587,47 @@ sub("</style>\n\n<!-- ================= MENU ================= -->",
     "  .st-meta { height: 48px; line-height: 1.38; overflow: hidden; display: flex; align-items: center; justify-content: center; }\n"
     "  .st-meta > .in { display: block; max-height: 100%; }\n"
     "</style>\n\n<!-- ================= MENU ================= -->")
+# ---- Blazing 777s: Super Buster is gone; its circle is Pair Square now, the bet from Double Down Madness (v3.18) ----
+# Same rank in your first two cards pays 10 to 1; same rank and suit (a perfect pair) pays 25 to 1. Settled with the hand.
+# (The code keeps the old superBuster* names, so the vs seat, the rebet and the clear keep working unchanged.)
+_vs_mod("Blackjack", [
+    ('    var SUPER_BUSTER_PAYS = [["MAKE 21", "60"], ["BUST TO 30", "25"]];',
+     '    var SUPER_BUSTER_PAYS = [["PERFECT PAIR", "25"], ["ANY PAIR", "10"]];\n'
+     '    /** Pair Square, read off your first two cards: same rank pays 10 to 1, same rank and suit 25 to 1. */\n'
+     '    function pairSquareOf(cards) {\n'
+     '      if (!cards || cards.length < 2 || cards[0].rank !== cards[1].rank) return null;\n'
+     '      return cards[0].suit === cards[1].suit ? { label: "Perfect pair", pays: 25 } : { label: "Pair", pays: 10 };\n'
+     '    }'),
+    ('      return variant === "blazing" && phase === "player" && !!h && !h.done &&\n        hands.length === 1 && superBusterStake > 0 && superBusterEligible(h.cards);',
+     '      return false;   // Pair Square never asks for a card'),
+    ('      t(1150, function () { hands[0].cards.push(draw()); renderHands(); });',
+     '      t(1150, function () {\n'
+     '        hands[0].cards.push(draw());\n'
+     '        // Pair Square is decided the moment your second card lands\n'
+     '        superBusterWin = pairSquareOf(hands[0].cards.slice(0, 2));\n'
+     '        renderHands();\n'
+     '      });'),
+    ("""      return '<span class="bj-paylist"><span class="ttl">SUPER BUSTER</span>' +""",
+     """      return '<span class="bj-paylist"><span class="ttl">PAIR SQUARE</span>' +"""),
+    ("""          '<span class="bw">SUPER<br>BUSTER</span><div class="placed"></div></button></div>' +""",
+     """          '<span class="bw">PAIR<br>SQUARE</span><div class="placed"></div></button></div>' +"""),
+    ('      superbuster: "Super Buster riding",', '      superbuster: "Pair Square riding",'),
+    ('          label: superBusterWin ? "Super Buster · " + superBusterWin.label : "Super Buster",',
+     '          label: superBusterWin ? "Pair Square · " + superBusterWin.label : "Pair Square",'),
+    ('        superBusterWin && superBusterStake > 0 ? "SUPER BUSTER " + superBusterWin.label + " — pays " + superBusterWin.pays + " to 1!" :',
+     '        superBusterWin && superBusterStake > 0 ? "PAIR SQUARE · " + superBusterWin.label + " — pays " + superBusterWin.pays + " to 1!" :'),
+    ('        ["Make 21", "25 to 1"],\n        ["Bust to 30", "10 to 1"]',
+     '        ["Perfect pair (same suit)", "25 to 1"],\n        ["Any pair", "10 to 1"]'),
+])
+sub('<div style="color:#FF2A2A;font-weight:900;font-size:14px;letter-spacing:.12em;margin-top:16px">SUPER BUSTER</div>',
+    '<div style="color:#FF2A2A;font-weight:900;font-size:14px;letter-spacing:.12em;margin-top:16px">PAIR SQUARE</div>')
+sub("""        Dealt a hard 20, stake it and take one card on purpose, up to your bet.
+        Anything but an ace or a ten busts the hand and loses the bet.""",
+    """        Read off your first two cards: any pair pays 10 to 1, a perfect pair
+        (same rank and suit) pays 25 to 1. Win or lose, it doesn't touch your hand.""")
+_o = 'ring(a.r, variant === "blazing" ? "SUPER<br>BUSTER" : "PUSH<br>22")'
+assert h.count(_o) == 1
+h = h.replace(_o, 'ring(a.r, variant === "blazing" ? "PAIR<br>SQUARE" : "PUSH<br>22")')
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
