@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.16"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.17"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2577,6 +2577,29 @@ _vs_mod("MissStud", [
     ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
     ("    function renderCards() {", "    function renderCards() {\n      vsState();"),
 ])
+# ---- the lobby: the list of tables keeps one height for every game, so the buttons under it never move (v3.17) ----
+_o = "  function paintStage() {"
+assert h.count(_o) == 1
+h = h.replace(_o, """  /** The list of tables always takes three lines' room; a long list (poker's) gets smaller type to fit in it. */
+  function fitStageMeta() {
+    var m = $("st-meta"); if (!m) return;
+    if (!(m.firstElementChild && m.firstElementChild.className === "in")) m.innerHTML = '<span class="in">' + m.innerHTML + "</span>";
+    var fs = 11.5, ls = 0.14;
+    m.style.fontSize = fs + "px"; m.style.letterSpacing = ls + "em";
+    if (!m.offsetWidth) return;
+    var inn = m.firstElementChild;
+    while (inn.scrollHeight > m.clientHeight + 1 && fs > 8) {
+      fs -= 0.5; ls = Math.max(0.04, ls - 0.02);
+      m.style.fontSize = fs + "px"; m.style.letterSpacing = ls + "em";
+    }
+  }
+  addEventListener("resize", function () { fitStageMeta(); });
+  function paintStage() {""")
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    "  .st-hero { aspect-ratio: 1.6; height: auto; object-fit: contain; }\n"
+    "  .st-meta { height: 48px; line-height: 1.38; overflow: hidden; display: flex; align-items: center; justify-content: center; }\n"
+    "  .st-meta > .in { display: block; max-height: 100%; }\n"
+    "</style>\n\n<!-- ================= MENU ================= -->")
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
@@ -2608,6 +2631,7 @@ assert h.count(_o) == 1
 h = h.replace(_o, """    var live = stageTables(r);
     if (live) $("st-meta").innerHTML = live.map(function (t) { return '<span style="white-space:nowrap">' + t.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>"; }).join(" · ");
     else $("st-meta").textContent = r.meta;
+    fitStageMeta();
     $("st-nums").innerHTML = menuNums([
       ["MIN", L.enforced ? "$" + fmt(L.min) : "ANY"],
       ["TABLES", String(live ? live.length : r.tables)],""")
