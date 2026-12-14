@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.22"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.23"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2825,6 +2825,21 @@ sub("  .b7-fpays.pair { color: rgba(255,90,90,.9); } .b7-fpays.pair b { color: #
     "  .b7-pairsq .sq.front { bottom: 0; right: 0; background: rgba(5,3,9,.8); border-color: #FF2A2A; box-shadow: 0 0 12px rgba(255,42,42,.45); }\n"
     "  .b7-pairsq .placed { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 32px; height: 32px; }\n"
     "  .b7-pairsq.dim { opacity: .4; }\n")
+# ---- Blazing 777s: PAIR SQUARE above its squares; Fortune's pay list tightened (v3.23) ----
+_vs_mod("Blackjack", [
+    ("""          '<button class="b7-pairsq spot""",
+     """          '<span class="b7-pairttl">PAIR SQUARE</span>' +
+          '<button class="b7-pairsq spot"""),
+    ("""<button class="b7-fpays pair" id="bj-busterpays"><span class="t">PAIR SQUARE</span><span>""",
+     """<button class="b7-fpays pair" id="bj-busterpays"><span>"""),
+])
+sub("  .b7-pairsq.dim { opacity: .4; }\n",
+    "  .b7-pairsq.dim { opacity: .4; }\n"
+    "  .b7-pairttl { font-family: var(--display); font-size: 9px; font-weight: 900; letter-spacing: .1em; color: #FF2A2A; margin-bottom: 3px; text-shadow: 0 1px 2px rgba(0,0,0,.95); }\n"
+    "  .bj-paylist.fortune { font-size: 8.5px; line-height: 1.3; max-width: 92px; }\n"
+    "  .bj-paylist.fortune .ttl { font-size: 10px; margin-bottom: 1px; }\n"
+    "  .bj-paylist.fortune .row { gap: 3px; }\n"
+    "  .bj-paylist.fortune .row .dots { min-width: 4px; }\n")
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
