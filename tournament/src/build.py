@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.24"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.25"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -2844,6 +2844,8 @@ sub("  .b7-pairsq.dim { opacity: .4; }\n",
 sub("  .b7-pairsq.dim { opacity: .4; }\n",
     "  .b7-pairsq.dim { opacity: .4; }\n"
     "  .b7-mid .bj-betring { border: 4px solid #FF2A2A; background: rgba(40,6,6,.45); color: #FFFFFF; box-shadow: 0 0 26px rgba(255,42,42,.75), inset 0 0 18px rgba(255,42,42,.3); }\n")
+# ---- Blazing 777s: Pair Square's two squares overlap a little more (v3.25) ----
+sub("  .b7-pairsq { width: 58px; height: 58px;", "  .b7-pairsq { width: 52px; height: 52px;")
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
