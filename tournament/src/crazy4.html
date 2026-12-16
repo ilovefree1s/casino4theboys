@@ -1,0 +1,50 @@
+<!-- ================= CRAZY 4 POKER ================= -->
+<div class="screen" id="screen-crazy4">
+  <img class="pg-bg c4-bg" id="c4-bg" alt="">
+  <div class="uth-table dj-table c4-table">
+    <div class="dj-top">
+      <div class="uth-topbar">
+        <button class="wayout" id="c4-back" aria-label="Back to poker"><i>&#8249;</i><b>POKER</b></button>
+        <div class="uth-money purse">
+          <span class="lbl">BANKROLL</span><span class="val" id="c4-bankroll">5,000</span>
+          <span class="gap"></span>
+          <span class="lbl">AT RISK</span><span class="val risk" id="c4-risk">0</span>
+        </div>
+      </div>
+      <div class="c4-sign">CRAZY 4 POKER <span>BEST 4 OF 5 · DEALER OPENS WITH KING HIGH</span></div>
+      <div class="uth-label" id="c4-dealer-label"><span class="nm">DEALER</span></div>
+      <div class="c4-row" id="c4-dealer"></div>
+      <div class="tc-made" id="c4-dealer-made">&nbsp;</div>
+      <div class="uth-rule tc-rule"></div>
+      <div class="uth-label gold"><span class="nm">YOUR HAND</span></div>
+      <div class="c4-row" id="c4-you"></div>
+      <div class="tc-made" id="c4-you-made">&nbsp;</div>
+      <div class="uth-message" id="c4-message">Place your bets</div>
+    </div>
+    <div class="dj-bottom">
+      <div class="tc-felt c4-felt">
+        <div class="pg-pays tc-pays" id="c4-sbpays">
+          <div class="hd">SUPER BONUS</div>
+          <div class="rows" id="c4-sb-rows"></div>
+          <div class="ft">STRAIGHT OR BETTER</div>
+        </div>
+        <div class="tc-spots c4-spots">
+          <div class="tc-two"><div id="c4-spot-qu"></div><div id="c4-spot-sb"></div></div>
+          <div class="tc-two"><div id="c4-spot-ante"></div><div id="c4-spot-play"></div></div>
+        </div>
+        <div class="pg-pays tc-pays" id="c4-qupays">
+          <div class="hd">QUEENS UP</div>
+          <div class="rows" id="c4-qu-rows"></div>
+          <div class="ft">EVEN IF YOU FOLD</div>
+        </div>
+      </div>
+      <div id="c4-rack"></div>
+      <div class="uth-actions" id="c4-actions"></div>
+    </div>
+  </div>
+  <!-- Free play only: the campaign gets the shell's GAME OVER instead. -->
+  <div class="uth-rebuy" id="c4-rebuy">
+    <div class="ttl">OUT OF CHIPS</div>
+    <button class="buy" id="c4-buyin">BUY BACK IN</button>
+  </div>
+</div>

@@ -128,6 +128,9 @@
   #screen-threecard.vs-on .tc-pays { display: none; }
   #screen-threecard.vs-on .tc-felt { grid-template-columns: 50% 50%; }
   #screen-threecard.vs-on .tc-spots:not(.vs-copy) { grid-column: 1; }
+  #screen-crazy4.vs-on .tc-pays { display: none; }
+  #screen-crazy4.vs-on .tc-felt { grid-template-columns: 50% 50%; }
+  #screen-crazy4.vs-on .tc-spots:not(.vs-copy) { grid-column: 1; }
   /* Mississippi Stud: my spots on the left half, theirs on the right. */
   #screen-mstud.vs-on .ms-pays { display: none; }
   #screen-mstud.vs-on .ms-felt { grid-template-columns: 50% 50%; }

@@ -1,0 +1,46 @@
+  /* ========== CRAZY 4 POKER ==========
+     Five cards each, the best four play. Super Bonus and Queens Up beside the circles. */
+  #screen-crazy4 {
+    position: relative; --uth-green: #FF4FD8; --uth-dim: rgba(255,79,216,.35);
+    background: radial-gradient(120% 70% at 50% 40%, #2A0724 0%, #170414 55%, #050104 100%);
+  }
+  .c4-bg { filter: grayscale(1) sepia(1) hue-rotate(275deg) saturate(2.4) brightness(.75); }
+  #screen-crazy4 .uth-money .val { color: #FFD24D; }
+  .c4-sign { font-family: var(--display); font-size: 13px; letter-spacing: .14em; color: #FF4FD8; text-align: center; margin: 2px 0 6px; }
+  .c4-sign span { display: block; margin-top: 3px; font-family: var(--mono); font-size: 8px; letter-spacing: .14em; color: rgba(245,241,232,.55); }
+  .c4-row { display: flex; justify-content: center; gap: 6px; min-height: 82px; margin-top: 4px; }
+  .c4-row .card, .c4-row .slot { width: 54px; height: 81px; }
+  .c4-row .card .front { padding: 3px 4px; } .c4-row .card .tl { font-size: 15px; } .c4-row .card .mid { font-size: 22px; } .c4-row .card .br { font-size: 9px; }
+  /* the fifth card, the one left out of the best four */
+  .c4-row .card.c4-out { opacity: .38; transform: translateY(6px); transition: opacity .3s, transform .3s; }
+  .tc-spot.qu { --k: #FFD24D; } .tc-spot.sb { --k: #FF4FD8; }
+  #c4-sbpays { --k: #FF4FD8; } #c4-qupays { --k: #FFD24D; }
+  .c4-felt .tc-pays .rows div { letter-spacing: .02em; }
+  #screen-crazy4 .tc-pays .rows div { gap: 3px; padding: 1px 2px; }
+  @media (max-width: 380px) { #screen-crazy4 .tc-pays .rows div { font-size: 9px; letter-spacing: 0; } }
+  #c4-message { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #c4-rack { min-height: 50px; }
+  #screen-crazy4 .uth-rack .chip-btn.sel { box-shadow: 0 0 0 1.5px #FFD24D, 0 5px 12px rgba(0,0,0,.5); }
+  #screen-crazy4 .uth-btn[disabled] { opacity: .4; }
+  #screen-crazy4 .uth-actions { width: 100%; display: flex; gap: 10px; margin-top: 8px; }
+  #screen-crazy4 .uth-actions .uth-btn { flex: 1; }
+  @media (min-height: 771px) {
+    .c4-row .card, .c4-row .slot { width: 60px; height: 90px; } .c4-row .card .mid { font-size: 25px; }
+    .c4-row { min-height: 96px; }
+  }
+  @media (max-height: 770px) {
+    .c4-sign { margin: 0 0 4px; } .c4-sign span { display: none; }
+    .c4-row .card, .c4-row .slot { width: 46px; height: 69px; }
+    .c4-row .card .mid { font-size: 19px; } .c4-row .card .tl { font-size: 13px; }
+    .c4-row { min-height: 76px; }
+  }
+  @media (max-height: 700px) {
+    .c4-sign { display: none; }
+    .c4-row .card, .c4-row .slot { width: 40px; height: 60px; }
+    .c4-row .card .mid { font-size: 16px; }
+    .c4-row { min-height: 66px; }
+    #c4-rack { min-height: 46px; } #screen-crazy4 .uth-rack .chip-btn { width: 46px; height: 46px; }
+    #screen-crazy4 .uth-actions { margin-top: 5px; }
+    #screen-crazy4 .uth-table { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  }
+  #pk-crazy4 .pk-txt .nm { font-size: 19px; }

@@ -11,14 +11,14 @@
     // table button -> the screen it opens; the tables vs mode works at so far
     var TABLES = { "bjm-freebet": "blackjack", "bjm-blazing": "blackjack", "bjm-doubledown": "doubledown", "bjm-breakout": "breakout",
                    "pk-uth": "holdem", "pk-headsup": "holdem", "pk-shortdeck": "holdem",
-                   "pk-djwild": "djwild", "pk-mini": "miniuth", "pk-suits": "iluvsuits", "pk-shootout": "shootout", "pk-threecard": "threecard", "pk-mstud": "mstud" };
+                   "pk-djwild": "djwild", "pk-mini": "miniuth", "pk-suits": "iluvsuits", "pk-shootout": "shootout", "pk-threecard": "threecard", "pk-mstud": "mstud", "pk-crazy4": "crazy4" };
     var NAMES = { "bjm-freebet": "Free Bet Blackjack", "bjm-blazing": "Blazing 777", "bjm-doubledown": "Double Down Madness", "bjm-breakout": "Breakout Blackjack", "pk-uth": "Ultimate Texas Hold'em",
                   "pk-headsup": "Heads Up Hold'em", "pk-shortdeck": "Short Deck UTH",
-                  "pk-djwild": "DJ Wild", "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-shootout": "Shootout", "pk-threecard": "Three Card Poker", "pk-mstud": "Mississippi Stud" };
+                  "pk-djwild": "DJ Wild", "pk-mini": "Mini UTH", "pk-suits": "I Luv Suits", "pk-shootout": "Shootout", "pk-threecard": "Three Card Poker", "pk-mstud": "Mississippi Stud", "pk-crazy4": "Crazy 4 Poker" };
     /** The blackjack screens: their hands sit side by side, face up, instead of over the spots. */
     var CARDTABLE = { blackjack: 1, doubledown: 1, breakout: 1 };
     /** Tables that draw their own spots: a ring with the bet's name under it. */
-    var RINGS = { breakout: 1, threecard: 1, mstud: 1 };
+    var RINGS = { breakout: 1, threecard: 1, mstud: 1, crazy4: 1 };
     // ---- CHAT: a drawer on the left edge, folded away until you pull it; it pulses when they say something ----
     var chatLog = [], unread = 0, chatOpen = false;
     var chatEl = el("div"); chatEl.id = "vs-chat";
@@ -627,6 +627,9 @@
       threecard: function () {
         return [["tc-spot-six", "six", ""], ["tc-spot-pp", "pp", ""], ["tc-spot-ante", "ante", ""], ["tc-spot-play", "play", ""]];
       },
+      crazy4: function () {
+        return [["c4-spot-qu", "qu", ""], ["c4-spot-sb", "sb", ""], ["c4-spot-ante", "ante", ""], ["c4-spot-play", "play", ""]];
+      },
       breakout: function () {
         // its spots carry their own names, so no labels
         return [["bo-spot-player", "player", ""], ["bo-spot-dealer", "dealer", ""], ["bo-spot-breakout", "breakout", ""], ["bo-spot-tie", "tie", ""], ["bo-spot-pair", "pair", ""]];
@@ -640,7 +643,7 @@
       }
     };
     function spotsBox(scr) {
-      var BOX = { blackjack: ".bj-spots, .bj-sidespots", doubledown: "#dd-spots", breakout: ".bo-spots", threecard: ".tc-spots", mstud: ".ms-spots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
+      var BOX = { blackjack: ".bj-spots, .bj-sidespots", doubledown: "#dd-spots", breakout: ".bo-spots", threecard: ".tc-spots", crazy4: ".c4-spots", mstud: ".ms-spots", holdem: "#uth-spots", djwild: "#dj-spots", miniuth: "#mu-spots", iluvsuits: "#is-spots", shootout: "#so-spots" };
       return document.querySelector("#screen-" + scr + " " + BOX[scr].split(", ").join(", #screen-" + scr + " "));
     }
     function hasChips(el) { var p = el && el.querySelector(".placed"); return !!(p && p.innerHTML && p.style.display !== "none"); }

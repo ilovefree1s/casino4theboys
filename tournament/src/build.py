@@ -9,7 +9,7 @@ url = sys.argv[3] if len(sys.argv) > 3 else ""
 key = sys.argv[4] if len(sys.argv) > 4 else ""
 here = pathlib.Path(__file__).parent
 # the version on the front-page sign: bump it with each update that goes out
-VERSION = "3.25"   # bump with each update: 2.02, 2.03, ...
+VERSION = "3.26"   # bump with each update: 2.02, 2.03, ...
 h = open(src, encoding="utf-8").read()
 SEAT = __import__("os").environ.get("SEAT", "1") != "0"      # seat save and the moved fullscreen button: built in only when asked for, until it ships
 
@@ -882,6 +882,25 @@ sub("""        <span class="pk-txt"><span class="nm">KIRBY</span><span class="l1
       </button>""")
 sub("  paintMenu();\n  /* ---------- sound",
     (here / "threecard.js").read_text() + "  paintMenu();\n  /* ---------- sound")
+
+# ---- CRAZY 4 POKER: a new poker table, next to Three Card Poker on the menu (v3.26) ----
+sub("</style>\n\n<!-- ================= MENU ================= -->",
+    (here / "crazy4.css").read_text() + "</style>\n\n<!-- ================= MENU ================= -->")
+sub('<!-- ================= SETTINGS ================= -->',
+    (here / "crazy4.html").read_text() + '<!-- ================= SETTINGS ================= -->')
+sub("""        <span class="pk-txt"><span class="nm">THREE CARD POKER</span><span class="l1">ANTE · PLAY · BEAT THE DEALER</span><span class="l2">PAIR PLUS · 6 CARD BONUS</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""", """        <span class="pk-txt"><span class="nm">THREE CARD POKER</span><span class="l1">ANTE · PLAY · BEAT THE DEALER</span><span class="l2">PAIR PLUS · 6 CARD BONUS</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>
+      <button class="pk-game" id="pk-crazy4" style="--c:#FF4FD8" aria-label="Crazy 4 Poker — play">
+        <img src="data:image/webp;base64,""" + __import__("base64").b64encode((here / "art" / "pk-crazy4.webp").read_bytes()).decode() + """" alt="">
+        <span class="pk-txt"><span class="nm">CRAZY 4 POKER</span><span class="l1">BEST 4 OF 5 · PLAY UP TO 3X</span><span class="l2">SUPER BONUS · QUEENS UP</span></span>
+        <span class="pk-play">PLAY</span>
+      </button>""")
+sub('{ nm: "POKER",     sub: "11",', '{ nm: "POKER",     sub: "12",')
+sub("  paintMenu();\n  /* ---------- sound",
+    (here / "crazy4.js").read_text() + "  paintMenu();\n  /* ---------- sound")
 
 # ---- CHRISTMAS WEEK: snow, lights, and the daily tree of presents ----
 sub("</style>\n\n<!-- ================= MENU ================= -->",
@@ -2846,6 +2865,42 @@ sub("  .b7-pairsq.dim { opacity: .4; }\n",
     "  .b7-mid .bj-betring { border: 4px solid #FF2A2A; background: rgba(40,6,6,.45); color: #FFFFFF; box-shadow: 0 0 26px rgba(255,42,42,.75), inset 0 0 18px rgba(255,42,42,.3); }\n")
 # ---- Blazing 777s: Pair Square's two squares overlap a little more (v3.25) ----
 sub("  .b7-pairsq { width: 58px; height: 58px;", "  .b7-pairsq { width: 52px; height: 52px;")
+# ---- CRAZY 4 POKER in vs mode (the table itself goes in next to Three Card Poker) ----
+_vs_mod("Crazy4", [
+    ("    function net() { return res.ante + res.play + res.sb + res.qu; }",
+     "    function net() { return res.ante + res.play + res.sb + res.qu; }\n"
+     "    function vsl() { return typeof VS !== \"undefined\" && VS.live(\"crazy4\"); }\n"
+     "    /** What the other seat sees of mine: my cards face down until the result, what's riding, how it came out. */\n"
+     "    function vsState() {\n"
+     "      if (typeof VS === \"undefined\" || !VS.at(\"crazy4\")) return;\n"
+     "      var bt = phase === \"betting\";\n"
+     "      var spots = { qu: bets.qu, sb: folded ? 0 : bets.sb, ante: folded ? 0 : bets.ante, play: play };\n"
+     "      VS.state({ cards: bt ? [] : [you], bet: spots.qu + spots.sb + spots.ante + spots.play, net: phase === \"result\" ? net() : null,\n"
+     "        phase: folded ? \"fold\" : phase, show: phase === \"result\", spots: spots });\n"
+     "    }"),
+    ("      var d = buildShoe(1);",
+     "      // at a vs table the deal waits for the other seat's bet, then comes off the shared deck\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(1); })) { renderAll(); return; }\n"
+     "      var d = buildShoe(1);"),
+    ("      var y = [d.pop(), d.pop(), d.pop(), d.pop(), d.pop()], dl = [d.pop(), d.pop(), d.pop(), d.pop(), d.pop()];",
+     "      var y = vsl() ? [VS.mine(), VS.mine(), VS.mine(), VS.mine(), VS.mine()] : [d.pop(), d.pop(), d.pop(), d.pop(), d.pop()],\n"
+     "          dl = vsl() ? [VS.house(), VS.house(), VS.house(), VS.house(), VS.house()] : [d.pop(), d.pop(), d.pop(), d.pop(), d.pop()];"),
+    ("    function reveal() {\n",
+     "    function reveal() {\n"
+     "      // the dealer turns over once both seats are in or out\n"
+     "      if (typeof VS !== \"undefined\" && VS.gate(\"dealer\", reveal)) { renderAll(); return; }\n"),
+    ("    function renderSpots() {", "    function renderSpots() {\n      vsState();"),
+    ("    function renderCards() {", "    function renderCards() {\n      vsState();"),
+])
+# vs fix (v3.26): Mississippi Stud, Three Card and Crazy 4 took the bets off the wallet before waiting
+# for the other seat, then again when the deal came back round. The wait now comes first.
+for _nm in ("MissStud", "ThreeCard", "Crazy4"):
+    _k = h.index("  var " + _nm + " = (function () {"); _e = h.index("\n  })();", _k); _m = h[_k:_e]
+    _g = ("      // at a vs table the deal waits for the other seat's bet, then comes off the shared deck\n"
+          "      if (typeof VS !== \"undefined\" && VS.gate(\"deal\", deal, function () { return buildShoe(1); })) { renderAll(); return; }\n")
+    assert _m.count(_g) == 1 and _m.count("      bankroll -= total(); syncWallet();\n") == 1, _nm
+    _m = _m.replace(_g, "").replace("      bankroll -= total(); syncWallet();\n", _g + "      bankroll -= total(); syncWallet();\n")
+    h = h[:_k] + _m + h[_e:]
 # Small Stack: the rack gets the $5 chip when the table goes down to $5
 assert h.count("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling") == 1
 h = h.replace("    var all = [25, 100, 500, 1000, 5000, 25000];\n    var ceiling",
