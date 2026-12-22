@@ -402,9 +402,11 @@
       el.querySelector("#xt-pend").textContent = money(st.result === "grinched" ? 0 : st.pending);
       var coal = ""; for (var i = 0; i < 3; i++) coal += '<span class="' + (i < st.coal ? "on" : "") + '">' + COAL + "</span>";
       el.querySelector("#xt-coal").innerHTML = coal;
-      // the chance the next present is a Grinch: the 2 Grinches among the presents still wrapped
+      // the chance the next present is a Grinch: the Grinches among the presents still wrapped
+      // (2 a tree through Tuesday 22 December, 1 from the 23rd; the practice tree has 1)
+      var gN = demo || String(st.day || "") > "2026-12-22" ? 1 : 2;
       var shut = st.cells.filter(function (c) { return !c.k; }).length, odds = el.querySelector("#xt-odds");
-      if (st.result === "open" && shut > 0) odds.innerHTML = '<img class="xt-mini" src="' + GRINCH_IMG + '" alt=""><b>' + Math.round(200 / shut) + "%</b><i>NEXT TAP</i>";
+      if (st.result === "open" && shut > 0) odds.innerHTML = '<img class="xt-mini" src="' + GRINCH_IMG + '" alt=""><b>' + Math.round(gN * 100 / shut) + "%</b><i>NEXT TAP</i>";
       else odds.innerHTML = "";
       el.querySelector("#xt-grid").innerHTML = st.cells.map(function (c, i) { return cellHtml(c, i, live); }).join("");
       var bank = el.querySelector("#xt-bank"), msg = el.querySelector("#xt-msg");
@@ -420,7 +422,7 @@
     // ---- the practice tree (#xmas): the same rules, played out on this phone, no money ----
     function demoDeal() {
       var kinds = [], pool = [250, 250, 250, 500, 500, 500, 500, 750, 750, 1000, 1000, 1000, 1500, 1500, 2000, 2500];
-      for (var i = 0; i < 17; i++) kinds.push("m"); for (i = 0; i < 6; i++) kinds.push("c"); kinds.push("g", "g");
+      for (var i = 0; i < 18; i++) kinds.push("m"); for (i = 0; i < 6; i++) kinds.push("c"); kinds.push("g");
       for (i = kinds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = kinds[i]; kinds[i] = kinds[j]; kinds[j] = x; }
       demoTree = { kinds: kinds, amts: kinds.map(function () { return pool[Math.floor(Math.random() * pool.length)]; }), opened: [], coal: 0, pending: 0, result: "open", banked: 0, stolen: 0, cash: 10000 };
     }
